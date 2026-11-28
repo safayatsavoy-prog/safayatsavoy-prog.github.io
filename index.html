@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Md Safayat Hossain – Personal Portfolio</title>
+  <meta name="description" content="Personal portfolio of Md Safayat Hossain: career, experience, training, blog, travel and professional activities.">
+  <meta name="author" content="Md Safayat Hossain">
+  <meta name="theme-color" content="#0B1F4B">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Md Safayat Hossain – Personal Portfolio">
+  <meta property="og:description" content="Career, experience, blog, travel and professional activities of Md Safayat Hossain.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B1F4B'/%3E%3Ctext x='32' y='43' font-family='Arial' font-weight='900' font-style='italic' font-size='30' fill='white' text-anchor='middle'%3ESH%3C/text%3E%3Cpath d='M14 50 Q34 44 52 30' stroke='%23F5B301' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Hind+Siliguri:wght@400;500;600&family=Inter:wght@400;500;600&family=Poppins:ital,wght@0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    // apply saved theme before paint (no flash)
+    try { var t = localStorage.getItem('sh_theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+  </script>
+</head>
+<body>
+  <a class="sr-only" href="#main">Skip to content</a>
+  <div id="demoBar"></div>
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="#/" id="brand" aria-label="Home"></a>
+      <nav class="nav" id="nav" aria-label="Main"></nav>
+      <button class="icon-btn theme-btn" id="themeBtn" aria-label="Toggle dark / light mode"></button>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"></button>
+    </div>
+  </header>
+
+  <main id="main"><div class="loader-screen"><div class="spinner"></div></div></main>
+
+  <section class="quote-band" id="quoteBand" hidden></section>
+  <footer class="site-footer" id="footer"></footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer"></div>
+  <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button class="to-top" id="toTop" aria-label="Back to top"></button>
+
+  <script src="config.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
