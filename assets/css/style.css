@@ -672,3 +672,79 @@ i.professional { background: #4f7dff; } i.market { background: var(--gold); } i.
   .cv-page { box-shadow: none; padding: 0; max-width: none; }
 }
 .qr-box small { color: #0b1f4b; word-break: break-all; text-align: center; font-size: 12px; }
+
+
+/* ═════════════ v3: header clock, gradient name, photo ticker, welcome ═════════════ */
+.sp-sub { font-family: var(--font-head); font-weight: 600; letter-spacing: .28em; text-transform: uppercase; font-size: 13px; color: var(--gold); opacity: 0; animation: fadeUp .7s .6s ease forwards; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Header clock in place of the SH logo */
+.hclock { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 98px; padding: 5px 10px; border-radius: 12px; line-height: 1.15;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(var(--gold-rgb), .35); box-shadow: inset 0 0 12px rgba(var(--gold-rgb), .12); transition: transform .4s; }
+.hclock b, .hclock small, .gname { background: linear-gradient(90deg, #ffffff, #ffd84d, var(--gold), #7fb0ff, #ffffff); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: hue 6s linear infinite; }
+.hclock b { font-family: var(--font-head); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hclock small { font-size: 11px; font-weight: 600; white-space: nowrap; animation-delay: -2s; }
+.hclock.bn b, .hclock.bn small { font-family: "Hind Siliguri", var(--font); }
+.hclock.flip { transform: rotateX(90deg); }
+@keyframes hue { to { background-position: 300% 0; } }
+.brand-text b.gname { font-size: 16px; white-space: nowrap; overflow: visible; text-overflow: clip; }
+@media (max-width: 1100px) { .brand-text b.gname { font-size: 15px; } }
+@media (max-width: 480px) {
+  .hclock { min-width: 0; padding: 4px 7px; }
+  .hclock b { font-size: 12.5px; }
+  .hclock small { font-size: 9.5px; }
+  .brand { gap: 8px; }
+  .brand-text { padding-left: 8px; }
+  .brand-text b.gname { font-size: 13px; max-width: none; }
+  .brand-text small { display: none; }
+  .site-header .icon-btn { width: 34px; height: 34px; border-radius: 10px; }
+  .lang-btn { padding: 0 8px; font-size: 12px; }
+  .site-header .container { gap: 6px; padding: 0 10px; }
+}
+@media (max-width: 360px) { .brand-text b.gname { font-size: 12px; } .hclock small { display: none; } }
+
+/* Moving coloured line above the photo */
+.hero-figure { justify-self: center; width: min(100%, 420px); display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.hero-figure .hero-photo { width: 100%; }
+.ph-ticker { width: 100%; overflow: hidden; border-radius: 999px; padding: 7px 0; background: rgba(255,255,255,.06); border: 1px solid rgba(var(--gold-rgb), .35); backdrop-filter: blur(8px);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.pt-track { display: flex; gap: 14px; width: max-content; animation: mq 22s linear infinite; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.pt-track span { background: linear-gradient(90deg, #fff, #ffd84d, #ff9ec4, #7fb0ff, #fff); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: hue 7s linear infinite; }
+.pt-track i { font-style: normal; color: var(--gold); }
+.ph-ticker:hover .pt-track { animation-play-state: paused; }
+@media (max-width: 760px) { .hero-figure { order: -1; width: min(82vw, 320px); } .hero-figure .hero-photo { order: 0; width: min(72vw, 300px); } }
+@media (prefers-reduced-motion: reduce) { .pt-track, .hclock b, .hclock small, .gname, .pt-track span { animation: none; } }
+
+/* Welcome screen */
+#welcome { position: fixed; inset: 0; z-index: 998; display: grid; place-items: center; padding: 20px; overflow: hidden;
+  background: radial-gradient(700px 500px at 50% 35%, rgba(var(--navy-rgb), .98), rgba(3, 8, 23, .98)); opacity: 0; transition: opacity .6s ease; }
+#welcome.in { opacity: 1; }
+#welcome.out { opacity: 0; pointer-events: none; }
+#welcome.out .wl-card { transform: scale(.92) translateY(20px); }
+.wl-rays { position: absolute; left: 50%; top: 42%; width: 1400px; height: 1400px; margin: -700px 0 0 -700px; pointer-events: none; opacity: .35;
+  background: repeating-conic-gradient(from 0deg, rgba(var(--gold-rgb), .18) 0deg 6deg, transparent 6deg 18deg); -webkit-mask: radial-gradient(circle, #000 10%, transparent 60%); mask: radial-gradient(circle, #000 10%, transparent 60%); animation: spin 40s linear infinite; }
+.wl-confetti { position: absolute; inset: 0; pointer-events: none; }
+.wl-confetti i { position: absolute; top: -20px; width: 8px; height: 14px; border-radius: 2px; opacity: 0; animation: confetti 3s ease-in forwards; }
+.wl-confetti i:nth-child(3n) { width: 10px; height: 10px; border-radius: 50%; }
+@keyframes confetti { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: .9; transform: translate(var(--x), 110vh) rotate(var(--r)); } }
+.wl-card { position: relative; width: min(460px, 100%); text-align: center; color: #fff; padding: 30px 26px 22px; border-radius: 26px;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(var(--gold-rgb), .4); backdrop-filter: blur(16px); box-shadow: 0 40px 90px -30px rgba(0,0,0,.8), 0 0 60px -20px rgba(var(--gold-rgb), .5);
+  transform: scale(.85) translateY(30px); transition: transform .7s cubic-bezier(.2,.9,.3,1.3); }
+#welcome.in .wl-card { transform: none; }
+.wl-photo { position: relative; width: 132px; height: 132px; margin: -86px auto 14px; border-radius: 50%; padding: 4px; background: conic-gradient(var(--gold), #fff3b0, var(--gold), #8a6400, var(--gold)); animation: spin 6s linear infinite; box-shadow: 0 16px 40px -10px rgba(var(--gold-rgb), .7); }
+.wl-photo img, .wl-photo > span { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: rgb(var(--navy-rgb)); border: 3px solid #0b1530; animation: spin 6s linear infinite reverse; font-family: var(--font-head); font-weight: 800; font-size: 40px; font-style: italic; }
+.wl-badge { position: absolute; right: 2px; bottom: 6px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #0b1530; animation: spin 6s linear infinite reverse; }
+.wl-hello { font-family: var(--font-script); font-size: 40px; color: var(--gold); line-height: 1; margin-bottom: 4px; animation: fadeUp .6s .3s both; }
+.wl-card h2 { color: #fff; font-size: clamp(22px, 5vw, 28px); margin: 0 0 6px; animation: fadeUp .6s .45s both; }
+.wl-from { margin: 0 0 12px; font-weight: 600; color: rgba(255,255,255,.9); animation: fadeUp .6s .6s both; }
+.wl-from small { display: block; font-weight: 500; color: rgba(255,255,255,.6); font-size: 13px; }
+.wl-msg { color: rgba(255,255,255,.82); font-size: 15.5px; margin: 0 0 18px; animation: fadeUp .6s .75s both; }
+#wlGo { animation: fadeUp .6s .9s both; }
+.wl-bar { height: 3px; border-radius: 3px; background: rgba(255,255,255,.12); margin-top: 20px; overflow: hidden; }
+.wl-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), #fff3b0); transform-origin: left; animation: wlbar linear forwards; }
+@keyframes wlbar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.wl-time { position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; font-weight: 600; font-size: 14px; display: flex; justify-content: center; align-items: center; gap: 6px;
+  background: linear-gradient(90deg, #fff, #ffd84d, #7fb0ff, #fff); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: hue 6s linear infinite; }
+.wl-time .ic { color: var(--gold); }
+@media (max-width: 480px) { .wl-card { padding: 26px 18px 18px; } .wl-photo { width: 112px; height: 112px; margin-top: -72px; } .wl-time { font-size: 12.5px; padding: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { .wl-confetti, .wl-rays { display: none; } .wl-photo, .wl-photo img, .wl-badge { animation: none; } }

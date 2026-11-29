@@ -258,7 +258,17 @@
     { k: 'Meta Description', label: 'Google-এ দেখানোর বিবরণ (SEO)', type: 'textarea' },
     { k: 'Site URL', label: 'ওয়েবসাইটের ঠিকানা (QR কোড ও শেয়ারের জন্য)' },
     { k: 'Default Language', label: 'শুরুতে কোন ভাষা', type: 'select', options: ['en', 'bn'] },
+    { section: 'শুরুর অ্যানিমেশন ও স্বাগতম স্ক্রিন' },
+    { k: 'Show Loading Animation', label: 'সাইট খোলার সময় লোগো অ্যানিমেশন', type: 'yesno' },
+    { k: 'Loading Logo Text', label: 'অ্যানিমেশনের বড় লেখা (যেমন SH)' },
+    { k: 'Loading Subtitle', label: 'অ্যানিমেশনের নিচের ছোট লেখা' },
+    { k: 'Show Welcome Screen', label: 'স্বাগতম স্ক্রিন দেখাবে (প্রতিবার নতুন করে খুললে একবার)', type: 'yesno' },
+    { k: 'Welcome Title', label: 'স্বাগতম স্ক্রিনের বড় লাইন' },
+    { k: 'Welcome Message', label: 'স্বাগতম বার্তা', type: 'textarea' },
+    { k: 'Welcome Photo', label: 'স্বাগতম স্ক্রিনের ছবি (খালি = প্রোফাইল ছবি)', type: 'image', folder: 'profile' },
+    { k: 'Welcome Seconds', label: 'কত সেকেন্ড থাকবে', type: 'number' },
     { section: 'লোগো ও রং' },
+    { k: 'Header Clock', label: 'উপরে লোগোর জায়গায় তারিখ ও সময় (বাংলা/ইংরেজি, ১২/২৪ ঘণ্টা পালা করে)', type: 'yesno' },
     { k: 'Logo Text', label: 'লোগোর লেখা' },
     { k: 'Logo Subtitle', label: 'লোগোর নিচের লেখা' },
     { k: 'Logo Image', label: 'লোগো ছবি (ঐচ্ছিক)', type: 'image', folder: 'assets' },
@@ -268,9 +278,11 @@
     { section: 'হোম পেজ' },
     { k: 'Hero Slideshow Photos', label: 'আপনার আরও ছবি — হোম পেজের ফ্রেমে একটার পর একটা বদলাবে', type: 'images', folder: 'profile' },
     { k: 'Hero Background Images', label: 'ব্যাকগ্রাউন্ড ছবি — আলোর মতো একটার পর একটা আসবে', type: 'images', folder: 'assets' },
+    { k: 'Home Sections', label: 'হোম পেজের অংশগুলোর ক্রম ও দেখানো/লুকানো', type: 'homeorder' },
+    { k: 'Show Photo Ticker', label: 'ছবির উপরে চলমান রঙিন লাইন', type: 'yesno' },
+    { k: 'Photo Ticker Text', label: 'চলমান লাইনের লেখা (বাক্যগুলোর মাঝে ✦ দিন)', type: 'textarea' },
     { k: 'Show Stats', label: 'পরিসংখ্যান কার্ড (সংখ্যা গুনে উঠবে)', type: 'yesno' },
     { k: 'Show Apps Strip', label: 'অ্যাপ ও ওয়েবসাইটের চলমান সারি', type: 'yesno' },
-    { k: 'Show Loading Animation', label: 'সাইট খোলার সময় SH লোগো অ্যানিমেশন', type: 'yesno' },
     { k: 'Mouse Glow Effect', label: 'কম্পিউটারে মাউসের সাথে সোনালি আলো', type: 'yesno' },
     { section: 'ঘোষণা (Notice)' },
     { k: 'Show Notice', label: 'উপরে ঘোষণা দেখাবে', type: 'yesno' },
@@ -324,6 +336,17 @@
     out.sort((a, b) => (isNaN(a.order) ? 999 : a.order) - (isNaN(b.order) ? 999 : b.order));
     return withHidden ? out : out.filter(m => m.visible);
   }
+  const HOME_SECTIONS = [
+    { k: 'hero', label: 'বড় ছবি ও নাম (Hero)' }, { k: 'menu', label: 'মেনুর টাইলস' }, { k: 'cards', label: 'About / Journey / Blog / Travel কার্ড' },
+    { k: 'apps', label: 'অ্যাপ ও ওয়েবসাইটের চলমান সারি' }, { k: 'testimonials', label: 'Testimonials' }, { k: 'activities', label: 'সাম্প্রতিক কার্যক্রম' }
+  ];
+  function homeOrder(v) {
+    const parts = String(v || '').split(',').map(x => x.trim()).filter(Boolean);
+    const out = [];
+    parts.forEach(p => { const off = p[0] === '!'; const k = p.replace(/^!/, ''); if (HOME_SECTIONS.some(h => h.k === k) && !out.some(o => o.k === k)) out.push({ k, on: !off }); });
+    HOME_SECTIONS.forEach(h => { if (!out.some(o => o.k === h.k)) out.push({ k: h.k, on: true }); });
+    return out;
+  }
   const NAV = DEFAULT_MENUS.map(m => ({ route: m.key === 'home' ? '' : m.key, label: m.label, icon: m.icon }));
 
   /* UI words in English and Bangla */
@@ -341,7 +364,7 @@
       years: 'Years Experience', trainings: 'Trainings & Certifications', activitiesN: 'Professional Activities', places: 'Places Visited', posts: 'Blog Posts', photos: 'Photos & Memories', appsN: 'Apps Built',
       notFound: 'Page not found', goHome: 'Go Home', home: 'Home', location: 'Location', email: 'Email', phone: 'Phone', name: 'Name', designation: 'Designation', company: 'Company', territory: 'Territory',
       skills: 'My Skills', goals: 'My Goals & Future Plans', interests: 'My Thoughts & Interests', proSkills: 'Professional Skills', perSkills: 'Personal Skills', trainCert: 'Trainings & Certificates',
-      watch: 'Watch video', education: 'Education', experience: 'Experience', training: 'Training' },
+      watch: 'Watch video', education: 'Education', experience: 'Experience', training: 'Training', enter: 'Enter Website', welcome: 'Welcome' },
     bn: { viewAll: 'সব দেখুন', viewDetails: 'বিস্তারিত', readMore: 'আরও পড়ুন', downloadCV: 'সিভি ডাউনলোড', contactMe: 'যোগাযোগ', aboutMe: 'আমার সম্পর্কে',
       search: 'খুঁজুন...', all: 'সব', comingSoon: 'শীঘ্রই নতুন তথ্য আসছে।', nothingFound: 'কিছু পাওয়া যায়নি', getInTouch: 'যোগাযোগ করুন', share: 'শেয়ার',
       shareProfile: 'প্রোফাইল শেয়ার', copyLink: 'লিংক কপি', copied: 'লিংক কপি হয়েছে', send: 'মেসেজ পাঠান', sending: 'পাঠানো হচ্ছে...', sent: 'ধন্যবাদ! আপনার মেসেজ পৌঁছেছে।',
@@ -355,7 +378,7 @@
       years: 'বছরের অভিজ্ঞতা', trainings: 'ট্রেনিং ও সার্টিফিকেট', activitiesN: 'পেশাগত কার্যক্রম', places: 'ঘুরে দেখা স্থান', posts: 'ব্লগ লেখা', photos: 'ছবি ও স্মৃতি', appsN: 'বানানো অ্যাপ',
       notFound: 'পাতাটি পাওয়া যায়নি', goHome: 'হোমে যান', home: 'হোম', location: 'অবস্থান', email: 'ইমেইল', phone: 'ফোন', name: 'নাম', designation: 'পদবি', company: 'প্রতিষ্ঠান', territory: 'কর্মএলাকা',
       skills: 'আমার দক্ষতা', goals: 'লক্ষ্য ও ভবিষ্যৎ পরিকল্পনা', interests: 'চিন্তাভাবনা ও আগ্রহ', proSkills: 'পেশাগত দক্ষতা', perSkills: 'ব্যক্তিগত দক্ষতা', trainCert: 'ট্রেনিং ও সার্টিফিকেট',
-      watch: 'ভিডিও দেখুন', education: 'শিক্ষা', experience: 'অভিজ্ঞতা', training: 'ট্রেনিং' }
+      watch: 'ভিডিও দেখুন', education: 'শিক্ষা', experience: 'অভিজ্ঞতা', training: 'ট্রেনিং', enter: 'ওয়েবসাইটে ঢুকুন', welcome: 'স্বাগতম' }
   };
 
   /* ───────── Demo data (only used when API_URL is empty) ───────── */
@@ -378,7 +401,11 @@
         ['Logo Text', 'SH'], ['Logo Subtitle', 'Dream • Plan • Achieve'], ['Primary Color', '#0B1F4B'], ['Accent Color', '#F5B301'], ['Default Theme', 'dark'],
         ['Footer Quote', 'Life is a journey, not a destination...'], ['Footer Text', 'Made with love for a better tomorrow'], ['Show Stats', 'Yes'],
         ['Show Contact Form', 'Yes'], ['Show Date Time', 'Yes'], ['Default Language', 'en'], ['Allow Attachments', 'Yes'], ['Show Apps Strip', 'Yes'],
-        ['Show WhatsApp Button', 'Yes'], ['Show Loading Animation', 'Yes'], ['Mouse Glow Effect', 'Yes'], ['Show Notice', 'No']
+        ['Show WhatsApp Button', 'Yes'], ['Show Loading Animation', 'Yes'], ['Mouse Glow Effect', 'Yes'], ['Show Notice', 'No'],
+        ['Loading Logo Text', 'SH'], ['Loading Subtitle', 'Safayat Hossain'], ['Show Welcome Screen', 'Yes'], ['Welcome Title', 'Welcome to my world!'],
+        ['Welcome Message', "Thank you for visiting my website. I'm truly glad you are here — explore my journey, my work and my moments."], ['Welcome Seconds', '6'],
+        ['Header Clock', 'Yes'], ['Show Photo Ticker', 'Yes'], ['Photo Ticker Text', 'Welcome to my website ✦ Thank you for visiting ✦ আমার ওয়েবসাইটে আপনাকে স্বাগতম'],
+        ['Home Sections', 'hero,menu,cards,apps,testimonials,activities']
       ].map(([k, v]) => ({ Setting: k, Value: v })),
       education: [
         { ID: 'seed-edu-1', Degree: 'MBA', 'Passing Year': 'Running', Status: 'Draft', Order: '1' },
@@ -713,7 +740,7 @@
   }
 
   window.Core = {
-    CFG, API, DEMO, STATUS, SECTIONS, PERSONAL_FIELDS, SETTINGS_FIELDS, NAV, DEFAULT_MENUS, MENU_ICONS, resolveMenus, I18N,
+    CFG, API, DEMO, STATUS, SECTIONS, PERSONAL_FIELDS, SETTINGS_FIELDS, NAV, DEFAULT_MENUS, MENU_ICONS, resolveMenus, I18N, HOME_SECTIONS, homeOrder,
     apiGetPublic, apiPost, demoPublic,
     esc, driveId, imgUrl, imgFallback, fileUrl, list, lines, parseDate, fmtDate, sortRows, byDateDesc, md, plain,
     youtubeEmbed, icon, socialIcon, socialHref, applyTheme, compressImage, readFile, kvToObj, pub

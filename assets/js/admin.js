@@ -289,6 +289,16 @@
       c1.addEventListener('input', () => { c2.value = c1.value; ctx.onColor && ctx.onColor(); });
       c2.addEventListener('input', () => { if (/^#[\da-f]{6}$/i.test(c2.value)) { c1.value = c2.value; ctx.onColor && ctx.onColor(); } });
       get = () => c2.value;
+    } else if (t === 'homeorder') {
+      let ord = C.homeOrder(v);
+      wrap.innerHTML = lab + '<div class="horder"></div><span class="hint">↑↓ দিয়ে ক্রম বদলান, টিক তুলে দিলে সেই অংশ লুকানো থাকবে।</span>';
+      const box = $('.horder', wrap);
+      const draw = () => { box.innerHTML = ord.map((o, i) => { const h = C.HOME_SECTIONS.find(x => x.k === o.k); return '<div class="ho-row"><label class="toggle"><input type="checkbox" data-on="' + i + '"' + (o.on ? ' checked' : '') + '><span class="sw"></span>' + esc(h.label) + '</label><span class="sp"></span>' +
+        '<button type="button" class="abtn" data-mv="' + i + ':-1"' + (i ? '' : ' disabled') + '>' + icon('up') + '</button><button type="button" class="abtn" data-mv="' + i + ':1"' + (i < ord.length - 1 ? '' : ' disabled') + '>' + icon('down') + '</button></div>'; }).join(''); };
+      draw();
+      box.addEventListener('change', e => { const c = e.target.closest('[data-on]'); if (c) ord[+c.dataset.on].on = c.checked; });
+      box.addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (!b) return; const [i, d] = b.dataset.mv.split(':').map(Number); const j = i + d; [ord[i], ord[j]] = [ord[j], ord[i]]; draw(); });
+      get = () => ord.map(o => (o.on ? '' : '!') + o.k).join(',');
     } else if (t === 'sections') {
       const opts = C.NAV.filter(n => n.route && n.route !== 'contact' && n.route !== 'about');
       const cur = new Set(list(v).map(x => x.toLowerCase()));
@@ -677,6 +687,7 @@
       '<h3>' + icon('building') + 'কোম্পানির Details পাতা</h3><ul><li><b>Experience & Companies</b>-এ প্রতিটি চাকরির ভেতরে কোম্পানির পরিচিতি, ওয়েবসাইট, কভার ছবি, অফার ও প্রাইস লিস্ট দিন।</li><li>প্রোডাক্ট যোগ করুন <b>Company Products</b> থেকে, কোম্পানি বেছে দিয়ে।</li><li>মার্কেট ভিজিট/সেলস/ভিডিও যোগ করার সময় “কোন কোম্পানির কাজ” বেছে দিলে সেটা Activities পাতায় আর কোম্পানির পাতায় দুই জায়গাতেই দেখাবে।</li><li>প্রাইস লিস্ট: Public / Protected (Access Password লাগবে) / Hidden।</li></ul>' +
       '<h3>' + icon('lock') + 'Protected (গোপন) আইটেম</h3><ul><li>যেকোনো আইটেম এডিট করে “কে দেখতে পারবে” → <b>Protected</b> দিন।</li><li><b>Password</b> পাতায় একটা ভিজিটর Access Password সেট করুন। যাকে দেখাতে চান, শুধু তাকে এটা দিন।</li></ul>' +
       '<h3>' + icon('bell') + 'ঘোষণা, ছবির স্লাইড, ভাষা</h3><ul><li><b>Design & Settings → ঘোষণা</b>: উপরে একটা নোটিশ লাইন দেখাতে পারবেন।</li><li><b>হোম পেজ</b> অংশে আপনার আরও ছবি দিলে হোম পেজের ফ্রেমে একটার পর একটা বদলাবে; ব্যাকগ্রাউন্ড ছবিও দিতে পারবেন।</li><li>ভিজিটর উপরের “বাং / EN” বাটনে ভাষা বদলাতে পারে। শুরুর ভাষা ঠিক করুন Settings-এ।</li></ul>' +
+      '<h3>' + icon('sparkle') + 'স্বাগতম স্ক্রিন, উপরের ঘড়ি, চলমান লাইন</h3><ul><li><b>Design & Settings → শুরুর অ্যানিমেশন ও স্বাগতম স্ক্রিন</b>: SH লেখা, নিচের নাম, স্বাগতম বার্তা, ছবি আর কত সেকেন্ড থাকবে সব বদলাতে পারবেন, চাইলে বন্ধও করতে পারবেন।</li><li><b>উপরে তারিখ ও সময়</b>: বাংলা/ইংরেজি আর ১২/২৪ ঘণ্টা পালা করে দেখায়। বন্ধ করলে আবার SH লোগো আসবে।</li><li><b>হোম পেজ → চলমান লাইন</b>: ছবির উপরের রঙিন লাইনের লেখা বদলান; বাক্যগুলোর মাঝে ✦ দিন।</li><li><b>হোম পেজের অংশগুলোর ক্রম</b>: ↑↓ দিয়ে কোন অংশ আগে-পরে আসবে ঠিক করুন, টিক তুলে দিলে লুকানো থাকবে।</li></ul>' +
       '<h3>' + icon('quote') + 'Testimonials</h3><ul><li>বস, সহকর্মী বা ডিলাররা আপনার সম্পর্কে যা বলেছেন, তাঁদের অনুমতি নিয়ে হুবহু লিখুন। বানানো মতামত দেবেন না।</li></ul>' +
       '<h3>' + icon('inbox') + 'মেসেজ ও ইমেইল</h3><ul><li>কেউ Contact ফর্মে মেসেজ (ছবি/PDF সহ) পাঠালে সেটা <b>Messages</b>-এ আসবে আর আপনার Gmail-এ ইমেইল যাবে। ফাইলগুলো Drive-এ Private থাকে।</li></ul>' +
       '<h3>' + icon('qr') + 'QR কোড ও শেয়ার</h3><ul><li>Contact পাতায় আপনার ওয়েবসাইটের QR কোড আছে, PNG ডাউনলোড করে ভিজিটিং কার্ডে ছাপতে পারবেন।</li><li>ওয়েবসাইটের CV মেনুতে একটা সুন্দর CV পাতা তৈরি হয়, “Print / Save as PDF” দিয়ে PDF বানাতে পারবেন।</li><li>ফোনে ওয়েবসাইট খুলে ব্রাউজারের ⋮ → “Add to Home screen” দিলে অ্যাপের মতো ইনস্টল হবে।</li></ul>' +

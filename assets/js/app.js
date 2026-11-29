@@ -37,6 +37,38 @@
   function hideSplash() {
     const s = $('#splash'); if (!s || s._hiding) return;
     s._hiding = true; s.classList.add('out'); setTimeout(() => s.remove(), 600);
+    if (DATA) showWelcome();
+  }
+  /* Welcome screen: photo, name, a warm message and a little celebration */
+  function showWelcome() {
+    if (!yes(S['Show Welcome Screen']) || store.get('sh_welcomed', true) || location.hash.length > 3) return;
+    store.set('sh_welcomed', '1', true);
+    const secs = Math.max(2, Math.min(30, parseFloat(S['Welcome Seconds']) || 6));
+    const photo = S['Welcome Photo'] || P['Profile Photo'];
+    const w = document.createElement('div');
+    w.id = 'welcome'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', t('welcome'));
+    const colors = ['#f5b301', '#ffd84d', '#ffffff', '#4f7dff', '#22c55e', '#ff4d6d'];
+    let conf = '';
+    for (let i = 0; i < 60; i++) conf += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + colors[i % colors.length] + ';animation-delay:' + (Math.random() * 1.6).toFixed(2) + 's;animation-duration:' + (2.6 + Math.random() * 2.4).toFixed(2) + 's;--r:' + Math.round(Math.random() * 720 - 360) + 'deg;--x:' + Math.round(Math.random() * 160 - 80) + 'px"></i>';
+    w.innerHTML = '<div class="wl-confetti">' + conf + '</div><div class="wl-rays"></div><div class="wl-card">' +
+      '<div class="wl-photo">' + (photo ? img(photo, 600, P['Full Name']) : '<span>' + initials() + '</span>') + '<b class="wl-badge">' + icon('sparkle') + '</b></div>' +
+      '<div class="wl-hello">' + esc(t('welcome')) + '!</div>' +
+      '<h2>' + esc(S['Welcome Title'] || 'Welcome to my world!') + '</h2>' +
+      '<p class="wl-from">— ' + esc(P['Full Name'] || '') + (P.Designation ? '<small>' + esc(P.Designation) + '</small>' : '') + '</p>' +
+      (S['Welcome Message'] ? '<p class="wl-msg">' + esc(S['Welcome Message']) + '</p>' : '') +
+      '<button class="btn btn-gold" id="wlGo">' + esc(t('enter')) + ' ' + icon('arrow') + '</button>' +
+      '<div class="wl-bar"><i style="animation-duration:' + secs + 's"></i></div></div>' +
+      '<div class="wl-time" id="wlTime"></div>';
+    document.body.appendChild(w);
+    document.body.style.overflow = 'hidden';
+    const tick = () => { const d = new Date(), loc = LANG === 'bn' ? 'bn-BD' : 'en-GB'; try { $('#wlTime').innerHTML = icon('clock') + ' ' + esc(d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + d.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit', second: '2-digit' })); } catch (e) {} };
+    tick(); const ti = setInterval(tick, 1000);
+    const close = () => { if (w._c) return; w._c = 1; clearInterval(ti); clearTimeout(to); w.classList.add('out'); document.body.style.overflow = ''; setTimeout(() => w.remove(), 700); };
+    const to = setTimeout(close, secs * 1000);
+    $('#wlGo').onclick = close;
+    w.addEventListener('click', (e) => { if (!e.target.closest('.wl-card')) close(); });
+    document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k); } });
+    requestAnimationFrame(() => w.classList.add('in'));
   }
   setTimeout(hideSplash, 5000);
 
@@ -137,8 +169,10 @@
 
   /* ───────── Header, footer, SEO ───────── */
   function renderChrome() {
-    $('#brand').innerHTML = (S['Logo Image'] ? img(S['Logo Image'], 200, 'Logo', 'logo-img') : '<span class="logo-mark">' + initials() + '</span>') +
-      '<span class="brand-text"><b>' + esc(P['Full Name'] || 'Md Safayat Hossain') + '</b><small>' + esc(S['Logo Subtitle'] || '') + '</small></span>';
+    const useClock = yes(S['Header Clock']);
+    $('#brand').innerHTML = (useClock ? '<span class="hclock" id="hclock"><b></b><small></small></span>' : (S['Logo Image'] ? img(S['Logo Image'], 200, 'Logo', 'logo-img') : '<span class="logo-mark">' + initials() + '</span>')) +
+      '<span class="brand-text"><b class="gname">' + esc(P['Full Name'] || 'Md Safayat Hossain') + '</b><small>' + esc(S['Logo Subtitle'] || '') + '</small></span>';
+    tickHeader();
     const ms = menus();
     const link = (m) => m.type === 'link'
       ? '<a href="' + esc(m.url || '#') + '" target="_blank" rel="noopener">' + icon(m.icon) + '<span>' + esc(mLabel(m)) + '</span></a>'
@@ -217,6 +251,22 @@
     el.innerHTML = icon('clock') + ' ' + esc(txt);
   }
   setInterval(tickClock, 20000);
+
+  /* Header clock: date switches Bangla ↔ English, time switches 24h ↔ 12h */
+  let hMode = 0;
+  function tickHeader() {
+    const el = $('#hclock'); if (!el) return;
+    const d = new Date(), bn = hMode % 2 === 1;
+    let date, time;
+    try {
+      date = d.toLocaleDateString(bn ? 'bn-BD' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      time = d.toLocaleTimeString(bn ? 'bn-BD' : 'en-GB', bn ? { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true } : { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    } catch (e) { date = d.toDateString(); time = d.toTimeString().slice(0, 8); }
+    $('b', el).textContent = time; $('small', el).textContent = date;
+    el.classList.toggle('bn', bn);
+  }
+  setInterval(tickHeader, 1000);
+  setInterval(() => { hMode++; const el = $('#hclock'); if (el) { el.classList.add('flip'); setTimeout(() => el.classList.remove('flip'), 500); } tickHeader(); }, 5000);
 
   /* Theme & language */
   function currentTheme() { return document.documentElement.getAttribute('data-theme'); }
@@ -321,8 +371,8 @@
       (socialsHtml() ? '<div class="socials">' + socialsHtml() + '</div>' : '') +
       '<div class="hero-actions">' + cvLink() + '<a class="btn btn-ghost" href="#/contact">' + icon('send') + ' ' + esc(t('contactMe')) + '</a>' +
       (!P['CV File'] ? '<a class="btn btn-gold" href="#/about">' + icon('user') + ' ' + esc(t('aboutMe')) + '</a>' : '') + '</div></div>' +
-      '<div class="hero-photo"><div class="ring"></div><div class="glow-ring"></div>' +
-      (photos.length ? photos.map((p, i) => img(p, 900, P['Full Name'], 'ph-slide' + (i ? '' : ' on'), i ? '' : ' fetchpriority="high"')).join('') : photoOrInitials('', 900)) + '</div>' +
+      '<div class="hero-figure">' + photoTicker() + '<div class="hero-photo"><div class="ring"></div><div class="glow-ring"></div>' +
+      (photos.length ? photos.map((p, i) => img(p, 900, P['Full Name'], 'ph-slide' + (i ? '' : ' on'), i ? '' : ' fetchpriority="high"')).join('') : photoOrInitials('', 900)) + '</div></div>' +
       '<div class="hero-side">' + (P['Hero Script Line'] ? '<div class="hero-script">' + esc(P['Hero Script Line']) + '</div>' : '') +
       st.map(s => '<div class="stat shine">' + icon(s.i) + '<div><b data-count="' + s.v + '" data-suf="' + s.s + '">' + s.v + s.s + '</b><span>' + esc(s.l) + '</span></div></div>').join('') +
       '</div></div></section>';
@@ -375,7 +425,7 @@
       acts.map(activityCard).join('') + '</div><p style="text-align:center;margin-top:24px"><a class="btn btn-line" href="#/activities">' + esc(t('viewAll')) + ' ' + icon('arrow') + '</a></p></div></section>' : '';
 
     return {
-      html: hero + quick + cardsHtml + strip + testi + actHtml, after() {
+      html: C.homeOrder(S['Home Sections']).filter(o => o.on).map(o => ({ hero, menu: quick, cards: cardsHtml, apps: strip, testimonials: testi, activities: actHtml })[o.k] || '').join(''), after() {
         bindItemLinks();
         rotate('.ph-slide', 5000); rotate('.bg-slide', 7000);
         const sn = $('#tmSnap');
@@ -383,6 +433,12 @@
       }
     };
   };
+  function photoTicker() {
+    if (!yes(S['Show Photo Ticker']) || !S['Photo Ticker Text']) return '';
+    const parts = String(S['Photo Ticker Text']).split(/\s*✦\s*|\n+/).map(x => x.trim()).filter(Boolean);
+    const one = parts.map(x => '<span>' + esc(x) + '</span><i>✦</i>').join('');
+    return '<div class="ph-ticker" aria-label="' + esc(parts.join('. ')) + '"><div class="pt-track">' + one + one + '</div></div>';
+  }
   let rotTimers = [];
   function rotate(sel, ms) {
     const els = $$(sel); if (els.length < 2) return;

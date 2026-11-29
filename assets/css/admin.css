@@ -143,3 +143,7 @@ body.admin { font-family: "Hind Siliguri", var(--font); }
 @media (max-width: 560px) { .kpi.spark { grid-column: 1 / -1; } }
 .atts { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 12px; }
 .ed-foot .sp { flex: 1; }
+.horder { display: grid; gap: 8px; }
+.ho-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.ho-row .sp { flex: 1; }
+.ho-row .abtn:disabled { opacity: .3; }

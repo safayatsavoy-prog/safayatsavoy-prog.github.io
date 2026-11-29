@@ -30,7 +30,17 @@
   </script>
 </head>
 <body>
-  <div id="splash" aria-hidden="true"><div class="sp-logo">SH<i></i></div><div class="sp-line"></div></div>
+  <div id="splash" aria-hidden="true"><div class="sp-logo"><span id="spT">SH</span><i></i></div><div class="sp-sub" id="spS">Safayat Hossain</div><div class="sp-line"></div></div>
+  <script>
+    // use the last saved settings for the opening animation (editable in Admin → Design & Settings)
+    try {
+      var c = JSON.parse(localStorage.getItem('sh_public_cache_v2') || 'null'), st = c && c.settings;
+      if (st) {
+        if (String(st['Show Loading Animation'] || 'Yes').toLowerCase() === 'no') document.getElementById('splash').remove();
+        else { if (st['Loading Logo Text']) document.getElementById('spT').textContent = st['Loading Logo Text']; if (st['Loading Subtitle'] != null) document.getElementById('spS').textContent = st['Loading Subtitle']; }
+      }
+    } catch (e) {}
+  </script>
   <a class="sr-only" href="#main">Skip to content</a>
   <div id="demoBar"></div>
   <div class="notice-bar" id="noticeBar" hidden></div>
