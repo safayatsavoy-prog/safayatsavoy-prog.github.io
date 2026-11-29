@@ -268,18 +268,27 @@
   setInterval(tickHeader, 1000);
 
   /* Live weather (free Open-Meteo service, no key) */
-  let WX = null, wxStep = 0;
+  let WX = null, wxStep = 0, WX_PLACE = '';
   const WX_CODES = [
     [[0], 'Clear sky', 'পরিষ্কার আকাশ'], [[1, 2], 'Partly cloudy', 'আংশিক মেঘলা'], [[3], 'Cloudy', 'মেঘলা'], [[45, 48], 'Foggy', 'কুয়াশা'],
     [[51, 53, 55, 56, 57], 'Drizzle', 'গুঁড়ি গুঁড়ি বৃষ্টি'], [[61, 63, 65, 66, 67, 80, 81, 82], 'Rain', 'বৃষ্টি'], [[71, 73, 75, 77, 85, 86], 'Snow', 'তুষার'], [[95, 96, 99], 'Thunderstorm', 'বজ্রঝড়']];
   async function loadWeather() {
     if (!$('#wx')) return;
     try { const c = JSON.parse(store.get('sh_wx', true) || 'null'); if (c && Date.now() - c.t < 15 * 60e3) { WX = c.d; return showWeather(); } } catch (e) {}
-    const lat = parseFloat(S['Weather Latitude']) || 23.59, lon = parseFloat(S['Weather Longitude']) || 90.14;
+    let lat = parseFloat(S['Weather Latitude']) || 23.81, lon = parseFloat(S['Weather Longitude']) || 90.41;
+    WX_PLACE = S['Weather Place'] || 'Dhaka';
+    if (yes(S['Weather Auto Location'])) {
+      // approximate place of the visitor from their internet connection (no permission popup)
+      try {
+        let loc = JSON.parse(store.get('sh_loc', true) || 'null');
+        if (!loc) { const r0 = await fetch('https://get.geojs.io/v1/ip/geo.json'); const g = await r0.json(); loc = { lat: +g.latitude, lon: +g.longitude, city: g.city || g.region || '' }; store.set('sh_loc', JSON.stringify(loc), true); }
+        if (isFinite(loc.lat) && isFinite(loc.lon)) { lat = loc.lat; lon = loc.lon; if (loc.city) WX_PLACE = loc.city; }
+      } catch (e) {}
+    }
     try {
       const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,relative_humidity_2m,weather_code,apparent_temperature&timezone=auto');
       const j = await r.json();
-      WX = j.current; store.set('sh_wx', JSON.stringify({ t: Date.now(), d: WX }), true); showWeather();
+      WX = j.current; WX.place = WX_PLACE; store.set('sh_wx', JSON.stringify({ t: Date.now(), d: WX }), true); showWeather();
     } catch (e) { const el = $('#wx'); if (el) el.style.display = 'none'; }
   }
   setInterval(() => { store.set('sh_wx', '', true); loadWeather(); }, 30 * 60e3);
@@ -290,7 +299,7 @@
     const tC = Math.round(WX.temperature_2m), feel = Math.round(WX.apparent_temperature);
     const code = (WX_CODES.find(c => c[0].includes(WX.weather_code)) || [0, 'Weather', 'আবহাওয়া']);
     const hot = feel >= 33 ? (bn ? 'গরম' : 'Hot') : feel <= 18 ? (bn ? 'ঠান্ডা' : 'Cool') : (bn ? 'মনোরম' : 'Pleasant');
-    const items = [num(tC) + '°C · ' + hot, bn ? code[2] : code[1], (bn ? 'আর্দ্রতা ' : 'Humidity ') + num(WX.relative_humidity_2m) + '%', (bn ? 'অনুভূত ' : 'Feels ') + num(feel) + '°C', S['Weather Place'] || 'Dohar'];
+    const items = [num(tC) + '°C · ' + hot, bn ? code[2] : code[1], (bn ? 'আর্দ্রতা ' : 'Humidity ') + num(WX.relative_humidity_2m) + '%', (bn ? 'অনুভূত ' : 'Feels ') + num(feel) + '°C', '📍 ' + (WX.place || S['Weather Place'] || 'Dhaka')];
     el.textContent = items[wxStep % items.length];
     el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
   }
