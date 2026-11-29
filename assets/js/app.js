@@ -352,7 +352,9 @@
     const out = [];
     let first = null;
     rows('experience').forEach(r => { const d = C.parseDate(r['Start Date']); if (d && (!first || d < first)) first = d; });
-    if (first) { const y = Math.floor((Date.now() - first) / (365.25 * 864e5)); if (y >= 1) out.push({ v: y, s: '+', l: t('years'), i: 'trophy' }); }
+    const ey = String(P['Experience Years'] || '').match(/(\d+)\s*(\+?)/);
+    if (ey) out.push({ v: +ey[1], s: ey[2] || '', l: t('years'), i: 'trophy' });
+    else if (first) { const y = Math.floor((Date.now() - first) / (365.25 * 864e5)); if (y >= 1) out.push({ v: y, s: '+', l: t('years'), i: 'trophy' }); }
     const apps = rows('apps').length;
     if (apps) out.push({ v: apps, s: '+', l: t('appsN'), i: 'apps' });
     const tr = rows('training').filter(r => /training|certificate|award/i.test(r.Type || '')).length;
@@ -487,7 +489,7 @@
   pages.about = function () {
     const facts = [
       ['user', t('name'), P['Full Name']], ['briefcase', t('designation'), P.Designation], ['building', t('company'), P.Company],
-      ['pin', t('territory'), P.Territory], ['globe', t('location'), P.Location], ['mail', t('email'), P.Email]
+      ['pin', t('territory'), P.Territory], ['globe', t('location'), P.Location], ['mail', t('email'), P.Email], ['phone', t('phone'), P.Phone]
     ].filter(f => f[2]);
     const skills = rows('training').filter(r => /skill/i.test(r.Type || '')).slice(0, 6);
     const block = (tt, i, v) => v ? '<article class="card card-pad reveal"><div class="card-head"><h3>' + icon(i) + esc(tt) + '</h3></div><div class="prose">' + md(v) + '</div></article>' : '';
@@ -923,7 +925,7 @@
   pages.cv = function () {
     const exp = rows('experience'), edu = rows('education'), tr = rows('training');
     const certs = tr.filter(x => /training|certificate|award/i.test(x.Type || '')), skills = tr.filter(x => /skill/i.test(x.Type || ''));
-    const contact = [P.Email, P.Phone, P.Location, siteUrl()].filter(Boolean);
+    const contact = [P.Email, P.Phone, P['Phone 2'], P['Phone 3'], P['Office Phone'] ? P['Office Phone'] + ' (Office)' : '', P.Address || P.Location, siteUrl()].filter(Boolean);
     const html = '<section class="section cv-wrap"><div class="container"><div class="cv-actions no-print"><button class="btn btn-gold" onclick="window.print()">' + icon('printer') + ' ' + esc(t('printCV')) + '</button>' + cvLink('btn-line') + '</div>' +
       '<article class="cv-page"><header class="cv-head">' + (P['Profile Photo'] ? img(P['Profile Photo'], 400, P['Full Name'], 'cv-photo') : '') + '<div><h1>' + esc(P['Full Name']) + '</h1><p class="cv-role">' + esc([P.Designation, P.Company].filter(Boolean).join(' · ')) + '</p>' +
       '<p class="cv-contact">' + contact.map(esc).join('  •  ') + '</p></div></header>' +
@@ -942,7 +944,8 @@
   pages.contact = function () {
     const items = [];
     if (P.Email) items.push(['mail', t('email'), P.Email, 'mailto:' + P.Email]);
-    if (P.Phone) items.push(['phone', t('phone'), P.Phone, 'tel:' + P.Phone.replace(/[^\d+]/g, '')]);
+    ['Phone', 'Phone 2', 'Phone 3'].forEach(k => { if (P[k]) items.push(['phone', t('phone'), P[k], 'tel:' + P[k].replace(/[^\d+]/g, '')]); });
+    if (P['Office Phone']) items.push(['building', t('officePhone'), P['Office Phone'], 'tel:' + P['Office Phone'].replace(/[^\d+]/g, '')]);
     if (P.WhatsApp) items.push(['whatsapp', 'WhatsApp', P.WhatsApp, 'https://wa.me/' + P.WhatsApp.replace(/\D/g, '')]);
     if (P.Address || P.Location) items.push(['pin', t('location'), P.Address || P.Location, '']);
     rows('social').forEach(r => { if (r.URL && !/email|whatsapp/i.test(r.Platform)) items.push([r.Platform, r.Platform, String(r.URL).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''), C.socialHref(r.Platform, r.URL)]); });
