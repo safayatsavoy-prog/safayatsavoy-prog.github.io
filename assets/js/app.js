@@ -1059,7 +1059,7 @@
     m.onclick = (e) => { if (e.target === m || e.target.closest('.modal-close')) closeModal(); };
     m._close = closeModal;
   }
-  function closeModal() { const m = $('#modal'); m.classList.remove('open'); m.innerHTML = ''; document.body.style.overflow = ''; }
+  function closeModal() { const m = $('#modal'); m.classList.remove('open', 'exit'); m.innerHTML = ''; document.body.style.overflow = ''; }
   function openDetail(r, kind) {
     if (!r) return;
     const ph = photosOf(r);
@@ -1131,8 +1131,16 @@
     if (!io) io = new IntersectionObserver((es) => es.forEach(en => { if (en.isIntersecting) { done(en.target); io.unobserve(en.target); } }), { threshold: .08 });
     $$('.reveal:not(.in), .hero-side, .apps-count').forEach(el => io.observe(el));
   }
+  const NAVSTACK = [], SCROLLS = {};
+  let lastKey = location.hash || '#/';
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  let routing = false;
+  addEventListener('scroll', () => { if (!routing) SCROLLS[lastKey] = scrollY; }, { passive: true });
   function route(isRefresh) {
     if (!DATA) return;
+    routing = true;
+    const savedY = SCROLLS[location.hash || '#/'] || 0;
+    lastKey = location.hash || '#/';
     rotTimers.forEach(clearInterval); rotTimers = [];
     const parts = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
     const name = parts[0] || 'home';
@@ -1150,13 +1158,54 @@
     $('#nav').classList.remove('open'); $('#menuBtn').innerHTML = icon('menu');
     const m = menuFor(name);
     document.title = (res.title ? res.title + ' – ' : (name !== 'home' && m ? mLabel(m) + ' – ' : '')) + (S['Site Title'] || P['Full Name'] || '');
-    if (isRefresh) scrollTo(0, y); else scrollTo(0, 0);
+    const key = location.hash || '#/';
+    if (isRefresh) { scrollTo(0, y); if (NAVSTACK[NAVSTACK.length - 1] !== key) NAVSTACK.push(key); }
+    else if (NAVSTACK.length > 1 && NAVSTACK[NAVSTACK.length - 2] === key) {
+      // going back: return to the same spot (e.g. the menu tiles), not the top
+      NAVSTACK.pop();
+      const want = savedY;
+      scrollTo(0, want);
+      setTimeout(() => { if (Math.abs(scrollY - want) > 40) scrollTo(0, want); routing = false; }, 400);
+      return;
+    } else { if (NAVSTACK[NAVSTACK.length - 1] !== key) NAVSTACK.push(key); scrollTo(0, 0); }
+    setTimeout(() => { routing = false; }, 50);
   }
   window.addEventListener('hashchange', () => {
     if ($('#modal').classList.contains('open')) closeModal();
     if ($('#lightbox').classList.contains('open')) closeLB();
     route();
   });
+
+  /* Ask before leaving the website with the phone's Back button */
+  let leaving = false;
+  function armExitGuard() {
+    try {
+      history.replaceState({ sh: 'base' }, '', location.href);
+      history.pushState({ sh: 'guard' }, '', location.href);
+    } catch (e) {}
+  }
+  addEventListener('popstate', (e) => {
+    if (leaving || !e.state || e.state.sh !== 'base') return;
+    // something open? close it instead of leaving
+    if ($('#lightbox').classList.contains('open')) { closeLB(); history.pushState({ sh: 'guard' }, '', location.href); return; }
+    if ($('#modal').classList.contains('open') && !$('#modal').classList.contains('exit')) { closeModal(); history.pushState({ sh: 'guard' }, '', location.href); return; }
+    history.pushState({ sh: 'guard' }, '', location.href);
+    const bn = LANG === 'bn';
+    openModal('<div class="modal-body exit-box">' + icon('logout') + '<h2>' + (bn ? 'আপনি কি বের হতে চান?' : 'Do you want to leave?') + '</h2>' +
+      '<p>' + (bn ? 'আমার ওয়েবসাইটে আসার জন্য ধন্যবাদ।' : 'Thank you for visiting my website.') + '</p>' +
+      '<div class="exit-btns"><button class="btn btn-line" id="exNo">' + (bn ? 'না, থাকব' : 'No, stay') + '</button><button class="btn btn-gold" id="exYes">' + (bn ? 'হ্যাঁ, বের হব' : 'Yes, leave') + '</button></div></div>', 'exit-modal');
+    $('#modal').classList.add('exit');
+    $('#exNo').onclick = () => { $('#modal').classList.remove('exit'); closeModal(); };
+    $('#exYes').onclick = () => {
+      leaving = true; $('#modal').classList.remove('exit'); closeModal();
+      const before = location.href;
+      history.go(-2);
+      setTimeout(() => { if (location.href === before) { try { window.close(); } catch (er) {} history.back(); } }, 400);
+    };
+  });
+  let armed = false;
+  const armOnce = () => { if (armed) return; armed = true; armExitGuard(); };
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, armOnce, { once: true, passive: true }));
 
   /* Install as an app (PWA) */
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

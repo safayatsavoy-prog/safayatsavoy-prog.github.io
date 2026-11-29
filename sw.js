@@ -1,5 +1,5 @@
 /* Offline support: always try the network first, fall back to the saved copy. */
-const CACHE = 'sh-site-v5';
+const CACHE = 'sh-site-v6';
 const SHELL = ['./', 'index.html', 'config.js', 'assets/css/style.css', 'assets/js/core.js', 'assets/js/app.js', 'assets/icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
