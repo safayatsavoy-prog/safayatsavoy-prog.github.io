@@ -434,7 +434,7 @@
     };
   };
   function photoTicker() {
-    if (!yes(S['Show Photo Ticker']) || !S['Photo Ticker Text']) return '';
+    if (!yes(S['Show Photo Ticker'], 'No') || !S['Photo Ticker Text']) return '';
     const parts = String(S['Photo Ticker Text']).split(/\s*✦\s*|\n+/).map(x => x.trim()).filter(Boolean);
     const one = parts.map(x => '<span>' + esc(x) + '</span><i>✦</i>').join('');
     return '<div class="ph-ticker" aria-label="' + esc(parts.join('. ')) + '"><div class="pt-track">' + one + one + '</div></div>';

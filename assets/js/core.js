@@ -404,7 +404,7 @@
         ['Show WhatsApp Button', 'Yes'], ['Show Loading Animation', 'Yes'], ['Mouse Glow Effect', 'Yes'], ['Show Notice', 'No'],
         ['Loading Logo Text', 'SH'], ['Loading Subtitle', 'Safayat Hossain'], ['Show Welcome Screen', 'Yes'], ['Welcome Title', 'Welcome to my world!'],
         ['Welcome Message', "Thank you for visiting my website. I'm truly glad you are here — explore my journey, my work and my moments."], ['Welcome Seconds', '6'],
-        ['Header Clock', 'Yes'], ['Show Photo Ticker', 'Yes'], ['Photo Ticker Text', 'Welcome to my website ✦ Thank you for visiting ✦ আমার ওয়েবসাইটে আপনাকে স্বাগতম'],
+        ['Header Clock', 'Yes'], ['Show Photo Ticker', 'No'], ['Photo Ticker Text', 'Welcome to my website ✦ Thank you for visiting ✦ আমার ওয়েবসাইটে আপনাকে স্বাগতম'],
         ['Home Sections', 'hero,menu,cards,apps,testimonials,activities']
       ].map(([k, v]) => ({ Setting: k, Value: v })),
       education: [
