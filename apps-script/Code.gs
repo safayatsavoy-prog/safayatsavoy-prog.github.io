@@ -61,7 +61,11 @@ const TABS = {
   messages:     { sheet: 'Messages', private: true, headers: ['ID', 'Date', 'Name', 'Email', 'Phone', 'Subject', 'Message', 'Read', 'Attachments'] }
 };
 
-const PUBLIC_CACHE_KEY = 'public_json_v2';
+const PUBLIC_CACHE_KEY = 'public_json_v3';
+
+// My Apps follow your "Apps Control Register" sheet. Login IDs and passwords there are NEVER read.
+const APPS_CONTROL_ID = '1WBMESnKCDITL1WOYlMPWzPyUbiUXWvHI4EIxj9aryRQ';
+const APPS_CONTROL_TAB = 'আমার বানানো অ্যাপ';
 const TOKEN_HOURS = 6;
 const TZ = 'Asia/Dhaka';
 
@@ -128,6 +132,7 @@ function doPost(e) {
     if (a === 'hit') return json_(hit_());
     if (a === 'like') return json_(like_(body.id));
     if (a === 'unlock') return json_(unlock_(body.password));
+    if (a === 'openApp') return json_(openApp_(body.id, body.pin));
     if (!checkToken_(body.token)) return json_({ ok: false, error: 'AUTH', message: 'Please log in again.' });
 
     switch (a) {
@@ -140,6 +145,7 @@ function doPost(e) {
       case 'backup':         return json_(createBackup_());
       case 'changePassword': return json_(changePassword_(body.oldPassword, body.newPassword));
       case 'setAccessPassword': return json_(setAccessPassword_(body.newPassword));
+      case 'setAppPin':      return json_(setAppPin_(body.pin));
       case 'logout':         CacheService.getScriptCache().remove('tok_' + body.token); return json_({ ok: true });
       default:               return json_({ ok: false, error: 'Unknown action' });
     }
@@ -269,6 +275,13 @@ function getPublicData_() {
       return st_(r) === 'published' || (key === 'menus' && String(r.Type).toLowerCase() === 'builtin');
     }).map(function (r) { return cleanPublic_(key, r, false); });
   });
+  data.apps = getApps_().filter(function (a) { return st_(a) === 'published'; }).map(function (a) {
+    const c = Object.assign({}, a);
+    if (isLocked_(c)) { c['App Link'] = ''; c.Locked = 'Yes'; }
+    delete c.Updated;
+    return c;
+  });
+  data.hasAppPin = !!PropertiesService.getScriptProperties().getProperty('APPPIN_HASH');
   data.likes = JSON.parse(PropertiesService.getScriptProperties().getProperty('LIKES') || '{}');
   data.hasAccessPassword = !!PropertiesService.getScriptProperties().getProperty('ACCESS_HASH');
   const text = JSON.stringify(data);
@@ -283,7 +296,7 @@ function unlock_(pw) {
   const data = {};
   Object.keys(TABS).forEach(function (key) {
     const t = TABS[key];
-    if (t.private || t.kv) return;
+    if (t.private || t.kv || key === 'apps') return;
     const rows = readTable_(key).filter(function (r) {
       const s = st_(r);
       if (s === 'protected') return true;
@@ -305,6 +318,9 @@ function getAllData_() {
   data.rootUrl = 'https://drive.google.com/drive/folders/' + ROOT_FOLDER_ID;
   const props = PropertiesService.getScriptProperties();
   data.visits = JSON.parse(props.getProperty('VISITS') || '{}');
+  data.appsMerged = getApps_();
+  data.appsControlUrl = 'https://docs.google.com/spreadsheets/d/' + APPS_CONTROL_ID + '/edit';
+  data.hasAppPin = !!props.getProperty('APPPIN_HASH');
   data.likes = JSON.parse(props.getProperty('LIKES') || '{}');
   data.hasAccessPassword = !!props.getProperty('ACCESS_HASH');
   data.backendVersion = 2;
@@ -364,6 +380,66 @@ function saveKV_(key, items) {
     if (sCol > 0 && it.status) sh.getRange(r, sCol).setValue(it.status);
   });
   return { ok: true, data: readTable_(key) };
+}
+
+/* ───────────────────────── My Apps (from Apps Control) ───────────────────────── */
+
+function readAppsControl_() {
+  try {
+    const sh = SpreadsheetApp.openById(APPS_CONTROL_ID).getSheetByName(APPS_CONTROL_TAB);
+    if (!sh) return null;
+    const v = sh.getDataRange().getDisplayValues();
+    const h = v[0].map(String);
+    const col = function (name) { return h.indexOf(name); };
+    const g = function (r, name) { const i = col(name); return i > -1 ? String(r[i] || '').trim() : ''; };
+    const out = [];
+    for (let i = 1; i < v.length; i++) {
+      const r = v[i];
+      const id = g(r, 'ID'), name = g(r, 'অ্যাপের নাম');
+      if (!id || !name) continue;
+      const status = g(r, 'স্ট্যাটাস').toLowerCase();
+      const access = g(r, 'অ্যাক্সেস');
+      const cat = g(r, 'হোমের ভাগ') || g(r, 'অ্যাপের ধরন');
+      out.push({
+        ID: id, Name: name, Category: cat, Platform: g(r, 'প্ল্যাটফর্ম'), Description: g(r, 'কেন বানালাম'),
+        'App Link': g(r, 'অ্যাপ লিংক'), Logo: g(r, 'লোগো লিংক'), 'Icon Color': g(r, 'আইকনের রং'),
+        Access: /খোলা|open/i.test(access) ? 'Open for all' : 'Login required',
+        'Created Date': g(r, 'তৈরির তারিখ'), Order: g(r, 'ক্রম'), Featured: /most used/i.test(cat) ? 'Yes' : 'No',
+        Status: status === 'active' ? 'Published' : 'Draft', Source: 'Apps Control'
+      });
+    }
+    return out;
+  } catch (e) { return null; }
+}
+/** Apps Control is the main list. Rows in this sheet's "My Apps" tab add extra apps, or add screenshots to an app with the same ID. */
+function getApps_() {
+  const local = readTable_('apps');
+  const ctl = readAppsControl_();
+  if (!ctl) return local;
+  const byId = {};
+  local.forEach(function (r) { byId[r.ID] = r; });
+  const merged = ctl.map(function (a) {
+    const extra = byId[a.ID];
+    if (extra) { if (extra.Screenshots) a.Screenshots = extra.Screenshots; delete byId[a.ID]; }
+    return a;
+  });
+  Object.keys(byId).forEach(function (id) { if (byId[id].Source !== 'Apps Control') merged.push(byId[id]); });
+  return merged;
+}
+function isLocked_(a) { return !/open/i.test(String(a.Access || '')); }
+function setAppPin_(pin) {
+  if (!pin) { ['APPPIN_SALT', 'APPPIN_HASH'].forEach(function (k) { PropertiesService.getScriptProperties().deleteProperty(k); }); clearPublicCache_(); return { ok: true, cleared: true }; }
+  if (String(pin).length < 4) return { ok: false, error: 'PIN must be at least 4 characters' };
+  setPassword_('APPPIN', String(pin)); clearPublicCache_();
+  return { ok: true };
+}
+function openApp_(id, pin) {
+  if (tooMany_('apppin_fails', 10)) return { ok: false, error: 'Too many wrong PINs. Try again after 15 minutes.' };
+  const app = getApps_().filter(function (a) { return String(a.ID) === String(id) && st_(a) === 'published'; })[0];
+  if (!app) return { ok: false, error: 'App not found' };
+  if (!isLocked_(app)) return { ok: true, url: app['App Link'] };
+  if (!verify_('APPPIN', pin)) { bump_('apppin_fails'); Utilities.sleep(600); return { ok: false, error: 'Wrong PIN' }; }
+  return { ok: true, url: app['App Link'] };
 }
 
 /* ───────────────────────── Visitors & likes ───────────────────────── */

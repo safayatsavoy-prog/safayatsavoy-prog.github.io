@@ -883,7 +883,7 @@
         const draw = () => {
           const q = state.appQ.toLowerCase();
           const f = all.filter(a => (state.appCat === 'All' || a.Category === state.appCat) && (!q || [a.Name, a.Description, a.Category, a.Platform].join(' ').toLowerCase().includes(q)));
-          $('#appGrid').innerHTML = f.length ? f.map(a => '<button class="app-tile" data-app="' + esc(a.ID) + '">' + appIcon(a, 160) + '<span>' + esc(a.Name) + '</span></button>').join('') : '<p class="phone-empty">' + esc(t('nothingFound')) + '</p>';
+          $('#appGrid').innerHTML = f.length ? f.map(a => '<button class="app-tile' + (a.Locked === 'Yes' ? ' locked' : '') + '" data-app="' + esc(a.ID) + '">' + appIcon(a, 160) + (a.Locked === 'Yes' ? '<em class="lk">' + icon('lock') + '</em>' : '') + '<span>' + esc(a.Name) + '</span></button>').join('') : '<p class="phone-empty">' + esc(t('nothingFound')) + '</p>';
         };
         $('#appGrid').addEventListener('click', e => { const b = e.target.closest('[data-app]'); if (b) openApp(all.find(a => a.ID === b.dataset.app)); });
         const ac = $('#appCats'); if (ac) ac.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.appCat = b.dataset.v; $$('button', ac).forEach(x => x.classList.toggle('on', x === b)); draw(); });
@@ -896,13 +896,32 @@
   function openApp(a) {
     if (!a) return;
     const shots = list(a.Screenshots);
-    const open = String(a.Access || '').toLowerCase().includes('open');
+    const locked = a.Locked === 'Yes';
+    const open = !locked && String(a.Access || '').toLowerCase().includes('open');
+    const bn = LANG === 'bn';
     openModal('<div class="modal-body app-sheet"><div class="as-head">' + appIcon(a, 240) + '<div><h2>' + esc(a.Name) + '</h2><div class="meta-row">' +
       (a.Category ? '<span class="chip">' + esc(a.Category) + '</span>' : '') + (a.Platform ? '<span>' + esc(a.Platform) + '</span>' : '') +
-      '<span class="chip ' + (open ? '' : 'muted') + '">' + icon(open ? 'globe' : 'lock') + esc(open ? t('openAll') : t('loginReq')) + '</span></div></div></div>' +
+      '<span class="chip ' + (open ? '' : 'muted') + '">' + icon(open ? 'globe' : 'lock') + esc(open ? t('openAll') : (locked ? (bn ? 'PIN লাগবে' : 'PIN required') : t('loginReq'))) + '</span></div></div></div>' +
       (a.Description ? '<p class="as-desc">' + esc(a.Description) + '</p>' : '') +
       (shots.length ? '<div class="snap shots">' + shots.map((s, i) => '<button data-i="' + i + '">' + img(s, 600, a.Name) + '</button>').join('') + '</div>' : '') +
-      '<a class="btn btn-gold" style="width:100%;margin-top:18px" target="_blank" rel="noopener" href="' + esc(a['App Link']) + '">' + icon('ext') + ' ' + esc(t('openApp')) + '</a></div>', 'sheet');
+      (locked
+        ? '<form class="pin-form" id="pinForm"><p>' + icon('lock') + ' ' + (bn ? 'এই অ্যাপটি লক করা। খুলতে PIN দিন।' : 'This app is locked. Enter the PIN to open it.') + '</p>' +
+          '<input type="password" inputmode="numeric" id="pinIn" placeholder="PIN" autocomplete="off" value="' + esc(store.get('sh_apppin', true) || '') + '" required>' +
+          '<button class="btn btn-gold" type="submit">' + icon('lock') + ' ' + (bn ? 'খুলুন' : 'Unlock') + '</button></form><div id="pinOut"></div>'
+        : '<a class="btn btn-gold" style="width:100%;margin-top:18px" target="_blank" rel="noopener" href="' + esc(a['App Link']) + '">' + icon('ext') + ' ' + esc(t('openApp')) + '</a>') + '</div>', 'sheet');
+    if (locked) {
+      $('#pinForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const b = $('#pinForm button'); b.disabled = true;
+        try {
+          const r = await C.apiPost({ action: 'openApp', id: a.ID, pin: $('#pinIn').value });
+          if (!r.ok) { toast(r.error === 'Wrong PIN' ? (bn ? 'ভুল PIN' : 'Wrong PIN') : (r.error || 'Error')); b.disabled = false; return; }
+          store.set('sh_apppin', $('#pinIn').value, true);
+          $('#pinForm').remove();
+          $('#pinOut').innerHTML = '<a class="btn btn-gold" style="width:100%;margin-top:14px" target="_blank" rel="noopener" href="' + esc(r.url) + '">' + icon('ext') + ' ' + esc(t('openApp')) + '</a>';
+        } catch (err) { toast('Could not connect'); b.disabled = false; }
+      };
+    }
     $$('.shots button').forEach(b => b.onclick = () => lightbox(shots.map(s => ({ src: imgUrl(s, 1600), fb: imgFallback(s, 1600), cap: a.Name })), +b.dataset.i));
   }
 

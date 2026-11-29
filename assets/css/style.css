@@ -784,3 +784,11 @@ i.professional { background: #4f7dff; } i.market { background: var(--gold); } i.
 .exit-box p { color: var(--muted); }
 .exit-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
 .exit-btns .btn { padding: 12px 10px; }
+/* Locked apps */
+.app-tile { position: relative; }
+.app-tile .lk { position: absolute; top: -4px; left: calc(50% + 18px); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #0b1530; color: var(--gold); border: 1.5px solid var(--gold); font-style: normal; }
+.app-tile .lk .ic { width: 12px; height: 12px; }
+.pin-form { display: grid; gap: 10px; margin-top: 16px; }
+.pin-form p { margin: 0; display: flex; gap: 8px; align-items: center; color: var(--muted); }
+.pin-form p .ic { color: var(--gold); }
+.pin-form input { padding: 13px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 18px; letter-spacing: .3em; text-align: center; }

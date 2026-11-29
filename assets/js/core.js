@@ -442,7 +442,7 @@
   }
   function demoPublic() {
     const d = demoDB();
-    const out = { updated: new Date().toISOString(), personal: kvToObj(d.personal, 'Field', true), settings: kvToObj(d.settings, 'Setting'), protectedCounts: {}, likes: d._likes || {}, hasAccessPassword: !!d._access };
+    const out = { updated: new Date().toISOString(), personal: kvToObj(d.personal, 'Field', true), settings: kvToObj(d.settings, 'Setting'), protectedCounts: {}, likes: d._likes || {}, hasAccessPassword: !!d._access, hasAppPin: !!d._apppin };
     Object.keys(SECTIONS).concat(['menus']).forEach(k => {
       const rows = d[k] || [];
       const prot = rows.filter(r => String(r.Status).toLowerCase() === 'protected').length;
@@ -451,6 +451,7 @@
         const c = Object.assign({}, r);
         if ('Certificate Public' in c && String(c['Certificate Public']).toLowerCase() !== 'yes') c.Certificate = '';
         if (k === 'experience' && String(c['Price List Access']).toLowerCase() === 'protected') { if (c['Price List']) c['Price List Locked'] = 'Yes'; c['Price List'] = ''; }
+        if (k === 'apps' && !/open/i.test(String(c.Access || ''))) { c['App Link'] = ''; c.Locked = 'Yes'; }
         return c;
       });
     });
@@ -467,9 +468,15 @@
       d.messages.push({ ID: uid('msg'), Date: nowText(), Name: body.name, Email: body.email, Phone: body.phone, Subject: body.subject, Message: body.message, Read: 'No', Attachments: (body.files || []).map(f => f.name + ' (demo)').join('\n') });
       demoSave(d); return { ok: true };
     }
-    if (a === 'getAll') return { ok: true, data: Object.assign({ folders: {}, sheetUrl: CFG.SHEET_URL, rootUrl: CFG.DRIVE_URL, visits: d._visits || {}, likes: d._likes || {}, hasAccessPassword: !!d._access, backendVersion: 2 }, d) };
+    if (a === 'getAll') return { ok: true, data: Object.assign({ folders: {}, sheetUrl: CFG.SHEET_URL, rootUrl: CFG.DRIVE_URL, visits: d._visits || {}, likes: d._likes || {}, hasAccessPassword: !!d._access, hasAppPin: !!d._apppin, backendVersion: 3, appsMerged: d.apps }, d) };
     if (a === 'hit') { const v = d._visits = d._visits || { total: 0, days: {} }; const day = new Date().toISOString().slice(0, 10); v.total++; v.days[day] = (v.days[day] || 0) + 1; demoSave(d); return { ok: true }; }
     if (a === 'like') { const l = d._likes = d._likes || {}; l[body.id] = (l[body.id] || 0) + 1; demoSave(d); return { ok: true, likes: l[body.id] }; }
+    if (a === 'setAppPin') { d._apppin = body.pin || ''; demoSave(d); return { ok: true }; }
+    if (a === 'openApp') {
+      const app = (d.apps || []).find(x => x.ID === body.id); if (!app) return { ok: false, error: 'App not found' };
+      if (/open/i.test(app.Access || '')) return { ok: true, url: app['App Link'] };
+      return d._apppin && body.pin === d._apppin ? { ok: true, url: app['App Link'] } : { ok: false, error: 'Wrong PIN' };
+    }
     if (a === 'setAccessPassword') { d._access = body.newPassword || ''; demoSave(d); return { ok: true }; }
     if (a === 'unlock') {
       if (!d._access || body.password !== d._access) return { ok: false, error: 'Wrong access password' };

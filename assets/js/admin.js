@@ -194,6 +194,7 @@
     el.innerHTML = '<div class="h-row"><div><h3>' + esc(s.title) + '</h3><small style="color:var(--muted)">' + esc(s.bn) + ' — Master Sheet-এর “' + esc(s.sheet) + '” ট্যাব</small></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (k === 'gallery' ? '<button class="btn btn-line btn-sm" id="bulkBtn">' + icon('upload') + ' একসাথে অনেক ছবি</button>' : '') +
       '<button class="btn btn-gold btn-sm" id="addBtn">' + icon('plus') + ' নতুন যোগ করুন</button></div></div>' +
+      (k === 'apps' && DATA.appsControlUrl ? '<div class="demo-note">' + icon('apps') + ' <b>আপনার অ্যাপের তালিকা এখন সরাসরি <a target="_blank" rel="noopener" style="color:var(--gold)" href="' + esc(DATA.appsControlUrl) + '">Apps Control Register</a> থেকে আসে</b> (' + (DATA.appsMerged || []).length + 'টি অ্যাপ)। সেখানে নতুন অ্যাপ যোগ বা বদল করলে ওয়েবসাইটে নিজে থেকে চলে আসবে। “অ্যাক্সেস” ঘরে <b>লগইন লাগবে</b> থাকলে ওয়েবসাইটে অ্যাপটি লক দেখাবে, PIN ছাড়া খুলবে না; <b>সবার জন্য খোলা</b> থাকলে সবাই খুলতে পারবে। স্ট্যাটাস Active না হলে দেখাবে না। এখানে যোগ করলে শুধু বাড়তি অ্যাপ যোগ হবে, আর একই ID দিলে সেই অ্যাপে স্ক্রিনশট যোগ হবে। PIN সেট করুন <a href="#password" style="color:var(--gold)">Password</a> পাতায়।</div>' : '') +
       '<div class="list-tools"><label class="search">' + icon('search') + '<input id="lq" type="search" placeholder="খুঁজুন..." value="' + esc(st.q) + '"></label>' +
       '<select id="lf"><option value="all">সব</option><option value="pub">Published</option><option value="draft">Draft</option></select></div><div class="rows" id="rows"></div>';
     $('#lf').value = st.f;
@@ -658,6 +659,19 @@
       if ($('#np').value !== $('#np2').value) return toast('নতুন পাসওয়ার্ড দুটো মিলছে না');
       await busy(e.currentTarget, () => api({ action: 'changePassword', oldPassword: $('#op').value, newPassword: $('#np').value }));
       toast('পাসওয়ার্ড পরিবর্তন হয়েছে ✓'); $$('input', el).forEach(i => i.value = '');
+    });
+    const pinCard = document.createElement('article');
+    pinCard.className = 'card card-pad'; pinCard.style.cssText = 'max-width:520px;margin-top:22px';
+    pinCard.innerHTML = '<div class="card-head"><h3>' + icon('apps') + 'লক করা অ্যাপের PIN</h3></div>' +
+      '<p style="color:var(--muted);font-size:14.5px">Apps Control-এ যেসব অ্যাপের “অ্যাক্সেস” = লগইন লাগবে, ওয়েবসাইটে সেগুলো সবাই দেখবে কিন্তু খুলতে এই PIN লাগবে। যাকে খুলতে দিতে চান, শুধু তাকে PIN দিন। ' +
+      (DATA.hasAppPin ? '<b style="color:#22c55e">এখন একটি PIN চালু আছে।</b>' : '<b>এখনো PIN দেওয়া নেই — দেওয়ার আগে লক করা অ্যাপ কেউ খুলতে পারবে না।</b>') + '</p>' +
+      '<div class="fgrid"><div class="field"><label>নতুন PIN (কমপক্ষে ৪ অক্ষর/সংখ্যা)</label><input type="text" id="pinNew" inputmode="numeric" autocomplete="off"></div></div>' +
+      '<p style="margin-top:14px"><button class="btn btn-gold" id="pinBtn">' + icon('save') + ' PIN সেভ করুন</button></p>';
+    el.appendChild(pinCard);
+    $('#pinBtn').addEventListener('click', async (e) => {
+      const v = $('#pinNew').value.trim(); if (v.length < 4) return toast('কমপক্ষে ৪ অক্ষর দিন');
+      await busy(e.currentTarget, () => api({ action: 'setAppPin', pin: v }));
+      DATA.hasAppPin = true; toast('PIN সেভ হয়েছে ✓'); password(el);
     });
     $('#apBtn').addEventListener('click', async (e) => {
       const v = $('#ap').value.trim(); if (v.length < 4) return toast('কমপক্ষে ৪ অক্ষর দিন');
