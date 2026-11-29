@@ -1,22 +1,25 @@
 /**
  * Md Safayat Hossain – Personal Portfolio
- * Backend API (Google Apps Script, runs on YOUR Google account)
+ * Backend API v2 (Google Apps Script, runs on YOUR Google account)
  *
  * What this does:
- *  - Reads the Master Sheet and gives the website only the rows marked "Published".
- *  - Lets the Admin Panel (admin.html) add / edit / delete / publish content after login.
- *  - Uploads photos and files from the Admin Panel into your "My Website" Drive folders.
- *  - Saves Contact-form messages to the "Messages" tab (never shown publicly).
- *  - Makes a full backup copy of the Master Sheet on request.
+ *  - Gives the website only the rows marked "Published" (rows marked "Protected" need the visitor access password).
+ *  - Lets the Admin Panel (admin.html) add / edit / delete / publish everything after login.
+ *  - Uploads photos and files into your "My Website" Drive folders.
+ *  - Saves Contact-form messages (and attachments) privately and emails you about them.
+ *  - Counts visitors and blog likes.
+ *  - Makes a backup copy of the Master Sheet every week automatically (and on request).
  *
- * First-time setup (see README / Admin → Help):
- *  1. Change FIRST_PASSWORD below to your own password.
- *  2. Select the function "setup" at the top and press ▶ Run. Allow the permissions.
- *  3. Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone → Deploy.
- *  4. Copy the Web app URL into config.js on the website.
+ * UPDATING FROM v1 (your password stays the same):
+ *  1. Replace all code here with this file → Save.
+ *  2. Select "setup" → ▶ Run → allow the new permissions (email + weekly backup).
+ *  3. Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy. (Same URL.)
+ *
+ * FIRST-TIME SETUP: change FIRST_PASSWORD, run setup, Deploy → New deployment → Web app
+ * (Execute as: Me, Who has access: Anyone), put the URL in config.js.
  */
 
-const FIRST_PASSWORD = 'CHANGE-ME-123'; // used only once by setup(); change it later from the Admin Panel
+const FIRST_PASSWORD = 'CHANGE-ME-123'; // used only if no admin password exists yet
 
 const ROOT_FOLDER_ID = '1GRid6p0Qj4M67PptrAdWdpKUvGQI4esf'; // "My Website"
 const FOLDERS = {
@@ -34,26 +37,33 @@ const FOLDERS = {
   assets:       { id: '103oiAxBQVRxDh5da5secGLqBBHwazMhw', name: '12. Website Assets' }
 };
 
-// Sheet tab -> key used by the website, plus its columns.
+const H = (extra) => ['ID'].concat(extra, ['Status', 'Order', 'Updated']);
 const TABS = {
   personal:     { sheet: 'Personal Information', kv: true, headers: ['Field', 'Value', 'Status', 'Note'] },
   settings:     { sheet: 'Website Settings', kv: true, headers: ['Setting', 'Value', 'Note'] },
-  education:    { sheet: 'Education', headers: ['ID','Degree','Institution','Board / University','Group / Major','Start Year','Passing Year','Result','Description','Certificate','Certificate Public','Status','Order','Updated'] },
-  experience:   { sheet: 'Work Experience', headers: ['ID','Designation','Company','Department','Location','Start Date','End Date','Current Job','Responsibilities','Achievements','Company Logo','Status','Order','Updated'] },
-  training:     { sheet: 'Training & Skills', headers: ['ID','Type','Title','Organization','Date','Duration','Skill Level','Description','Certificate','Certificate Public','Status','Order','Updated'] },
-  career:       { sheet: 'Career & Job', headers: ['ID','Title','Category','Organization','Date','Description','Image','Status','Order','Updated'] },
-  blog:         { sheet: 'Blog & Writing', headers: ['ID','Title','Category','Tags','Date','Excerpt','Content','Cover Image','Featured','Status','Order','Updated'] },
-  gallery:      { sheet: 'Personal Gallery', headers: ['ID','Title','Album','Date','Image','Caption','Status','Order','Updated'] },
-  travel:       { sheet: 'Travel & Memories', headers: ['ID','Place','Location','Date','Story','Cover Image','Photos','Video Link','Status','Order','Updated'] },
-  professional: { sheet: 'Professional Activities', headers: ['ID','Title','Activity Type','Date','Location','Description','Images','Status','Order','Updated'] },
-  market:       { sheet: 'Market Activities', headers: ['ID','Title','Market / Area','Date','Description','Images','Status','Order','Updated'] },
-  sales:        { sheet: 'Sales Activities', headers: ['ID','Title','Activity Type','Date','Area','Result','Description','Images','Status','Order','Updated'] },
-  social:       { sheet: 'Social Media Links', headers: ['ID','Platform','URL','Status','Order','Updated'] },
-  messages:     { sheet: 'Messages', private: true, headers: ['ID','Date','Name','Email','Phone','Subject','Message','Read'] }
+  menus:        { sheet: 'Menus', headers: H(['Key', 'Label', 'Label BN', 'Icon', 'Type', 'Content', 'Image', 'URL']) },
+  education:    { sheet: 'Education', headers: H(['Degree', 'Institution', 'Board / University', 'Group / Major', 'Start Year', 'Passing Year', 'Result', 'Description', 'Certificate', 'Certificate Public']) },
+  experience:   { sheet: 'Work Experience', headers: H(['Designation', 'Company', 'Department', 'Location', 'Start Date', 'End Date', 'Current Job', 'Responsibilities', 'Achievements', 'Company Logo', 'Company About', 'Company Website', 'Company Cover', 'Price List', 'Price List Access', 'Offers & News']) },
+  products:     { sheet: 'Company Products', headers: H(['Company', 'Product', 'Category', 'Image', 'Price', 'Description']) },
+  training:     { sheet: 'Training & Skills', headers: H(['Type', 'Title', 'Organization', 'Date', 'Duration', 'Skill Level', 'Description', 'Certificate', 'Certificate Public']) },
+  career:       { sheet: 'Career & Job', headers: H(['Title', 'Category', 'Organization', 'Date', 'Description', 'Image', 'Company']) },
+  blog:         { sheet: 'Blog & Writing', headers: H(['Title', 'Category', 'Tags', 'Date', 'Excerpt', 'Content', 'Cover Image', 'Featured']) },
+  gallery:      { sheet: 'Personal Gallery', headers: H(['Title', 'Album', 'Date', 'Image', 'Caption', 'Location', 'Tags']) },
+  videos:       { sheet: 'Videos', headers: H(['Title', 'Category', 'Date', 'Video Link', 'Thumbnail', 'Description', 'Company']) },
+  travel:       { sheet: 'Travel & Memories', headers: H(['Place', 'Location', 'Date', 'Story', 'Cover Image', 'Photos', 'Video Link']) },
+  professional: { sheet: 'Professional Activities', headers: H(['Title', 'Activity Type', 'Date', 'Location', 'Description', 'Images', 'Company']) },
+  market:       { sheet: 'Market Activities', headers: H(['Title', 'Market / Area', 'Date', 'Description', 'Images', 'Company']) },
+  sales:        { sheet: 'Sales Activities', headers: H(['Title', 'Activity Type', 'Date', 'Area', 'Result', 'Description', 'Images', 'Company']) },
+  apps:         { sheet: 'My Apps', headers: H(['Name', 'Category', 'Platform', 'Description', 'App Link', 'Logo', 'Icon Color', 'Access', 'Screenshots', 'Created Date', 'Featured']) },
+  websites:     { sheet: 'My Websites', headers: H(['Name', 'Category', 'Description', 'URL', 'Preview Image', 'Logo']) },
+  testimonials: { sheet: 'Testimonials', headers: H(['Name', 'Designation', 'Organization', 'Photo', 'Quote', 'Date']) },
+  social:       { sheet: 'Social Media Links', headers: H(['Platform', 'URL']) },
+  messages:     { sheet: 'Messages', private: true, headers: ['ID', 'Date', 'Name', 'Email', 'Phone', 'Subject', 'Message', 'Read', 'Attachments'] }
 };
 
-const PUBLIC_CACHE_KEY = 'public_json_v1';
+const PUBLIC_CACHE_KEY = 'public_json_v2';
 const TOKEN_HOURS = 6;
+const TZ = 'Asia/Dhaka';
 
 /* ───────────────────────── Setup ───────────────────────── */
 
@@ -67,26 +77,24 @@ function setup() {
     sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).setNumberFormat('@');
     sh.setFrozenRows(1);
     const statusCol = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].indexOf('Status') + 1;
-    if (statusCol > 0) {
-      const rule = SpreadsheetApp.newDataValidation().requireValueInList(['Published', 'Draft'], true).build();
+    if (statusCol > 0 && !t.kv) {
+      const rule = SpreadsheetApp.newDataValidation().requireValueInList(['Published', 'Draft', 'Protected'], true).build();
       sh.getRange(2, statusCol, sh.getMaxRows() - 1, 1).setDataValidation(rule);
     }
   });
   const props = PropertiesService.getScriptProperties();
-  if (!props.getProperty('ADMIN_HASH')) {
-    setPassword_(FIRST_PASSWORD);
-  }
-  // touch every folder so permission is requested now
+  if (!props.getProperty('ADMIN_HASH')) setPassword_('ADMIN', FIRST_PASSWORD);
   Object.keys(FOLDERS).forEach(function (k) { getFolder_(k); });
+  // weekly automatic backup (Sunday 3 AM)
+  const has = ScriptApp.getProjectTriggers().some(function (tr) { return tr.getHandlerFunction() === 'weeklyBackup'; });
+  if (!has) ScriptApp.newTrigger('weeklyBackup').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(3).create();
+  // touch mail permission so it is granted now
+  MailApp.getRemainingDailyQuota();
   clearPublicCache_();
-  Logger.log('Setup complete. Now: Deploy → New deployment → Web app.');
+  Logger.log('Setup complete (v2). Now: Deploy → Manage deployments → Edit → New version → Deploy.');
 }
 
-/** Run this from the editor if you ever forget the admin password. */
-function resetPasswordToFirstPassword() {
-  setPassword_(FIRST_PASSWORD);
-  Logger.log('Password reset to FIRST_PASSWORD value.');
-}
+function resetPasswordToFirstPassword() { setPassword_('ADMIN', FIRST_PASSWORD); Logger.log('Admin password reset.'); }
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('🌐 My Website')
@@ -94,13 +102,9 @@ function onOpen() {
     .addItem('Create backup copy now', 'menuBackup_')
     .addToUi();
 }
-
 function onEdit() { clearPublicCache_(); }
-
-function menuBackup_() {
-  const r = createBackup_();
-  SpreadsheetApp.getUi().alert('Backup created:\n' + r.url);
-}
+function menuBackup_() { SpreadsheetApp.getUi().alert('Backup created:\n' + createBackup_().url); }
+function weeklyBackup() { createBackup_(); }
 
 /* ───────────────────────── HTTP ───────────────────────── */
 
@@ -108,11 +112,9 @@ function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || 'public';
   try {
     if (action === 'public') return json_({ ok: true, data: getPublicData_() });
-    if (action === 'ping') return json_({ ok: true, time: new Date().toISOString() });
+    if (action === 'ping') return json_({ ok: true, version: 2, time: new Date().toISOString() });
     return json_({ ok: false, error: 'Unknown action' });
-  } catch (err) {
-    return json_({ ok: false, error: String(err && err.message || err) });
-  }
+  } catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); }
 }
 
 function doPost(e) {
@@ -123,6 +125,9 @@ function doPost(e) {
   try {
     if (a === 'login') return json_(login_(body.password));
     if (a === 'contact') return json_(saveContact_(body));
+    if (a === 'hit') return json_(hit_());
+    if (a === 'like') return json_(like_(body.id));
+    if (a === 'unlock') return json_(unlock_(body.password));
     if (!checkToken_(body.token)) return json_({ ok: false, error: 'AUTH', message: 'Please log in again.' });
 
     switch (a) {
@@ -134,71 +139,65 @@ function doPost(e) {
       case 'setFilePublic':  return json_(setFilePublic_(body.fileId, body.isPublic));
       case 'backup':         return json_(createBackup_());
       case 'changePassword': return json_(changePassword_(body.oldPassword, body.newPassword));
+      case 'setAccessPassword': return json_(setAccessPassword_(body.newPassword));
       case 'logout':         CacheService.getScriptCache().remove('tok_' + body.token); return json_({ ok: true });
       default:               return json_({ ok: false, error: 'Unknown action' });
     }
-  } catch (err) {
-    return json_({ ok: false, error: String(err && err.message || err) });
-  }
+  } catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); }
 }
 
-function json_(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}
+function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
 
 function withLock_(fn) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  try { const r = fn(); clearPublicCache_(); return r; }
-  finally { lock.releaseLock(); }
+  try { const r = fn(); clearPublicCache_(); return r; } finally { lock.releaseLock(); }
 }
 
-/* ───────────────────────── Auth ───────────────────────── */
+/* ───────────────────────── Passwords ───────────────────────── */
 
 function hash_(text, salt) {
-  const raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + text, Utilities.Charset.UTF_8);
-  return Utilities.base64Encode(raw);
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + text, Utilities.Charset.UTF_8));
 }
-
-function setPassword_(pw) {
+function setPassword_(kind, pw) {
   const salt = Utilities.getUuid();
   const props = PropertiesService.getScriptProperties();
-  props.setProperty('ADMIN_SALT', salt);
-  props.setProperty('ADMIN_HASH', hash_(pw, salt));
+  props.setProperty(kind + '_SALT', salt);
+  props.setProperty(kind + '_HASH', hash_(pw, salt));
 }
-
-function verifyPassword_(pw) {
+function verify_(kind, pw) {
   const props = PropertiesService.getScriptProperties();
-  const salt = props.getProperty('ADMIN_SALT');
-  const h = props.getProperty('ADMIN_HASH');
-  if (!salt || !h) return false;
-  return hash_(String(pw || ''), salt) === h;
+  const salt = props.getProperty(kind + '_SALT'), h = props.getProperty(kind + '_HASH');
+  return !!(salt && h && hash_(String(pw || ''), salt) === h);
+}
+function tooMany_(key, limit) {
+  const c = CacheService.getScriptCache();
+  return Number(c.get(key) || 0) >= limit;
+}
+function bump_(key) {
+  const c = CacheService.getScriptCache();
+  c.put(key, String(Number(c.get(key) || 0) + 1), 900);
 }
 
 function login_(pw) {
-  const cache = CacheService.getScriptCache();
-  const fails = Number(cache.get('login_fails') || 0);
-  if (fails >= 8) return { ok: false, error: 'Too many wrong attempts. Try again after 15 minutes.' };
-  if (!verifyPassword_(pw)) {
-    cache.put('login_fails', String(fails + 1), 900);
-    Utilities.sleep(800);
-    return { ok: false, error: 'Wrong password' };
-  }
-  cache.remove('login_fails');
+  if (tooMany_('login_fails', 8)) return { ok: false, error: 'Too many wrong attempts. Try again after 15 minutes.' };
+  if (!verify_('ADMIN', pw)) { bump_('login_fails'); Utilities.sleep(800); return { ok: false, error: 'Wrong password' }; }
+  CacheService.getScriptCache().remove('login_fails');
   const token = Utilities.getUuid() + Utilities.getUuid();
-  cache.put('tok_' + token, '1', TOKEN_HOURS * 3600);
+  CacheService.getScriptCache().put('tok_' + token, '1', TOKEN_HOURS * 3600);
   return { ok: true, token: token, hours: TOKEN_HOURS };
 }
-
-function checkToken_(token) {
-  if (!token) return false;
-  return CacheService.getScriptCache().get('tok_' + token) === '1';
-}
-
+function checkToken_(t) { return !!t && CacheService.getScriptCache().get('tok_' + t) === '1'; }
 function changePassword_(oldPw, newPw) {
-  if (!verifyPassword_(oldPw)) return { ok: false, error: 'Current password is wrong' };
+  if (!verify_('ADMIN', oldPw)) return { ok: false, error: 'Current password is wrong' };
   if (!newPw || String(newPw).length < 8) return { ok: false, error: 'New password must be at least 8 characters' };
-  setPassword_(String(newPw));
+  setPassword_('ADMIN', String(newPw));
+  return { ok: true };
+}
+function setAccessPassword_(pw) {
+  if (!pw) { ['ACCESS_SALT', 'ACCESS_HASH'].forEach(function (k) { PropertiesService.getScriptProperties().deleteProperty(k); }); return { ok: true, cleared: true }; }
+  if (String(pw).length < 4) return { ok: false, error: 'Access password must be at least 4 characters' };
+  setPassword_('ACCESS', String(pw));
   return { ok: true };
 }
 
@@ -212,25 +211,18 @@ function sheet_(key) {
   if (!sh) { sh = ss.insertSheet(t.sheet); ensureHeaders_(sh, t.headers); sh.getRange('A:Z').setNumberFormat('@'); }
   return sh;
 }
-
 function ensureHeaders_(sh, headers) {
   const lastCol = Math.max(sh.getLastColumn(), 1);
   const current = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
-  if (current.join('') === '') {
-    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
-    return headers.slice();
-  }
+  if (current.join('') === '') { sh.getRange(1, 1, 1, headers.length).setValues([headers]); return headers.slice(); }
   const missing = headers.filter(function (h) { return current.indexOf(h) === -1; });
   if (missing.length) sh.getRange(1, current.length + 1, 1, missing.length).setValues([missing]);
   return current.concat(missing);
 }
-
 function readTable_(key) {
-  const sh = sheet_(key);
-  const values = sh.getDataRange().getDisplayValues();
+  const values = sheet_(key).getDataRange().getDisplayValues();
   if (values.length < 1) return [];
-  const headers = values[0].map(String);
-  const out = [];
+  const headers = values[0].map(String), out = [];
   for (let i = 1; i < values.length; i++) {
     const r = values[i];
     if (r.join('').trim() === '') continue;
@@ -240,98 +232,110 @@ function readTable_(key) {
   }
   return out;
 }
-
-function isPublished_(row) {
-  return String(row.Status || '').trim().toLowerCase() === 'published';
-}
-
+const st_ = (row) => String(row.Status || '').trim().toLowerCase();
 function readKV_(key, onlyPublished) {
-  const t = TABS[key];
-  const rows = readTable_(key);
-  const keyCol = t.headers[0];
-  const obj = {};
-  rows.forEach(function (r) {
+  const keyCol = TABS[key].headers[0], obj = {};
+  readTable_(key).forEach(function (r) {
     const k = String(r[keyCol] || '').trim();
     if (!k) return;
-    if (onlyPublished && 'Status' in r && !isPublished_(r)) return;
+    if (onlyPublished && 'Status' in r && st_(r) !== 'published') return;
     obj[k] = r.Value;
   });
   return obj;
 }
-
+function cleanPublic_(key, r, unlocked) {
+  if ('Certificate Public' in r && String(r['Certificate Public']).toLowerCase() !== 'yes' && !unlocked) r.Certificate = '';
+  if (key === 'experience' && String(r['Price List Access']).toLowerCase() === 'protected' && !unlocked) {
+    if (r['Price List']) r['Price List Locked'] = 'Yes';
+    r['Price List'] = '';
+  }
+  delete r.Updated;
+  return r;
+}
 function getPublicData_() {
   const cache = CacheService.getScriptCache();
   const hit = cache.get(PUBLIC_CACHE_KEY);
   if (hit) return JSON.parse(hit);
-  const data = { updated: new Date().toISOString() };
+  const data = { updated: new Date().toISOString(), protectedCounts: {} };
   Object.keys(TABS).forEach(function (key) {
     const t = TABS[key];
     if (t.private) return;
     if (t.kv) { data[key] = readKV_(key, true); return; }
-    data[key] = readTable_(key).filter(isPublished_).map(function (r) {
-      // never send private certificate links
-      if ('Certificate Public' in r && String(r['Certificate Public']).toLowerCase() !== 'yes') r.Certificate = '';
-      delete r.Updated;
-      return r;
-    });
+    const rows = readTable_(key);
+    const prot = rows.filter(function (r) { return st_(r) === 'protected'; }).length;
+    if (prot) data.protectedCounts[key] = prot;
+    data[key] = rows.filter(function (r) {
+      // menus: built-in rows are sent even when hidden, so the website knows to hide them
+      return st_(r) === 'published' || (key === 'menus' && String(r.Type).toLowerCase() === 'builtin');
+    }).map(function (r) { return cleanPublic_(key, r, false); });
   });
+  data.likes = JSON.parse(PropertiesService.getScriptProperties().getProperty('LIKES') || '{}');
+  data.hasAccessPassword = !!PropertiesService.getScriptProperties().getProperty('ACCESS_HASH');
   const text = JSON.stringify(data);
   if (text.length < 95000) cache.put(PUBLIC_CACHE_KEY, text, 600);
   return data;
 }
+function clearPublicCache_() { CacheService.getScriptCache().remove(PUBLIC_CACHE_KEY); }
 
-function clearPublicCache_() {
-  CacheService.getScriptCache().remove(PUBLIC_CACHE_KEY);
+function unlock_(pw) {
+  if (tooMany_('unlock_fails', 10)) return { ok: false, error: 'Too many attempts. Try again later.' };
+  if (!verify_('ACCESS', pw)) { bump_('unlock_fails'); Utilities.sleep(600); return { ok: false, error: 'Wrong access password' }; }
+  const data = {};
+  Object.keys(TABS).forEach(function (key) {
+    const t = TABS[key];
+    if (t.private || t.kv) return;
+    const rows = readTable_(key).filter(function (r) {
+      const s = st_(r);
+      if (s === 'protected') return true;
+      if (s !== 'published') return false;
+      return (key === 'experience' && String(r['Price List Access']).toLowerCase() === 'protected') ||
+        ('Certificate Public' in r && r.Certificate && String(r['Certificate Public']).toLowerCase() !== 'yes');
+    });
+    if (rows.length) data[key] = rows.map(function (r) { return cleanPublic_(key, r, true); });
+  });
+  return { ok: true, data: data };
 }
 
 function getAllData_() {
   const data = {};
-  Object.keys(TABS).forEach(function (key) {
-    const t = TABS[key];
-    data[key] = readTable_(key);
-  });
+  Object.keys(TABS).forEach(function (key) { data[key] = readTable_(key); });
   data.folders = {};
   Object.keys(FOLDERS).forEach(function (k) { data.folders[k] = 'https://drive.google.com/drive/folders/' + FOLDERS[k].id; });
   data.sheetUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl();
   data.rootUrl = 'https://drive.google.com/drive/folders/' + ROOT_FOLDER_ID;
+  const props = PropertiesService.getScriptProperties();
+  data.visits = JSON.parse(props.getProperty('VISITS') || '{}');
+  data.likes = JSON.parse(props.getProperty('LIKES') || '{}');
+  data.hasAccessPassword = !!props.getProperty('ACCESS_HASH');
+  data.backendVersion = 2;
   return data;
 }
 
-function nowText_() {
-  return Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Dhaka', 'yyyy-MM-dd HH:mm');
-}
+function nowText_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'); }
 
 function saveRow_(key, row) {
   const t = TABS[key];
   if (!t || t.kv) throw new Error('Cannot save rows in ' + key);
   const sh = sheet_(key);
   let headers = ensureHeaders_(sh, t.headers);
-  // add any new columns the website sends
   const extra = Object.keys(row).filter(function (k) { return headers.indexOf(k) === -1 && /^[\w\s\/&()%-]{1,40}$/.test(k); });
   if (extra.length) { sh.getRange(1, headers.length + 1, 1, extra.length).setValues([extra]); headers = headers.concat(extra); }
-
   if (!row.ID) row.ID = key.slice(0, 3) + '-' + Utilities.getUuid().slice(0, 8);
-  if ('Updated' === headers[headers.length - 1] || headers.indexOf('Updated') > -1) row.Updated = nowText_();
-  if (headers.indexOf('Status') > -1 && !row.Status) row.Status = 'Draft';
-
+  if (headers.indexOf('Updated') > -1) row.Updated = nowText_();
   const ids = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getDisplayValues().map(function (r) { return r[0]; });
-  let rowIndex = ids.indexOf(String(row.ID)) + 1; // 1-based
+  let rowIndex = ids.indexOf(String(row.ID)) + 1;
+  if (rowIndex < 2 && headers.indexOf('Status') > -1 && !row.Status) row.Status = 'Draft'; // only for new rows
   const current = rowIndex > 1 ? sh.getRange(rowIndex, 1, 1, headers.length).getDisplayValues()[0] : [];
   const values = headers.map(function (h, j) {
     const v = (h in row) ? row[h] : (current[j] || '');
     return v === null || v === undefined ? '' : String(v);
   });
-  if (rowIndex > 1) {
-    sh.getRange(rowIndex, 1, 1, headers.length).setNumberFormat('@').setValues([values]);
-  } else {
-    rowIndex = sh.getLastRow() + 1;
-    sh.getRange(rowIndex, 1, 1, headers.length).setNumberFormat('@').setValues([values]);
-  }
+  if (rowIndex < 2) rowIndex = sh.getLastRow() + 1;
+  sh.getRange(rowIndex, 1, 1, headers.length).setNumberFormat('@').setValues([values]);
   const saved = {};
   headers.forEach(function (h, j) { saved[h] = values[j]; });
   return { ok: true, row: saved };
 }
-
 function deleteRow_(key, id) {
   const t = TABS[key];
   if (!t || t.kv) throw new Error('Cannot delete in ' + key);
@@ -342,27 +346,59 @@ function deleteRow_(key, id) {
   sh.deleteRow(idx + 1);
   return { ok: true };
 }
-
 function saveKV_(key, items) {
   const t = TABS[key];
   if (!t || !t.kv) throw new Error('Not a settings tab: ' + key);
   const sh = sheet_(key);
   const headers = ensureHeaders_(sh, t.headers);
-  const keyCol = headers[0];
   const data = sh.getDataRange().getDisplayValues();
   const index = {};
   for (let i = 1; i < data.length; i++) index[String(data[i][0]).trim()] = i + 1;
+  const vCol = headers.indexOf('Value') + 1, sCol = headers.indexOf('Status') + 1;
   (items || []).forEach(function (it) {
     const k = String(it.key || '').trim();
     if (!k) return;
     let r = index[k];
     if (!r) { r = sh.getLastRow() + 1; index[k] = r; sh.getRange(r, 1).setNumberFormat('@').setValue(k); }
-    const vCol = headers.indexOf('Value') + 1;
     sh.getRange(r, vCol).setNumberFormat('@').setValue(it.value == null ? '' : String(it.value));
-    const sCol = headers.indexOf('Status') + 1;
     if (sCol > 0 && it.status) sh.getRange(r, sCol).setValue(it.status);
   });
   return { ok: true, data: readTable_(key) };
+}
+
+/* ───────────────────────── Visitors & likes ───────────────────────── */
+
+function hit_() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return { ok: true };
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const v = JSON.parse(props.getProperty('VISITS') || '{}');
+    const day = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+    v.total = (v.total || 0) + 1;
+    v.days = v.days || {};
+    v.days[day] = (v.days[day] || 0) + 1;
+    const keys = Object.keys(v.days).sort();
+    while (keys.length > 120) delete v.days[keys.shift()];
+    props.setProperty('VISITS', JSON.stringify(v));
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function like_(id) {
+  id = String(id || '').slice(0, 40);
+  if (!id) return { ok: false };
+  if (tooMany_('likes_burst', 300)) return { ok: false };
+  bump_('likes_burst');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return { ok: false };
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const l = JSON.parse(props.getProperty('LIKES') || '{}');
+    l[id] = (l[id] || 0) + 1;
+    props.setProperty('LIKES', JSON.stringify(l));
+    clearPublicCache_();
+    return { ok: true, likes: l[id] };
+  } finally { lock.releaseLock(); }
 }
 
 /* ───────────────────────── Files ───────────────────────── */
@@ -376,50 +412,70 @@ function getFolder_(key) {
     return it.hasNext() ? it.next() : root.createFolder(f.name);
   }
 }
-
+function subFolder_(parent, name) {
+  const it = parent.getFoldersByName(name);
+  return it.hasNext() ? it.next() : parent.createFolder(name);
+}
 function upload_(body) {
   if (!body.data) throw new Error('No file data');
   const bytes = Utilities.base64Decode(String(body.data).replace(/^data:[^,]+,/, ''));
-  if (bytes.length > 45 * 1024 * 1024) throw new Error('File too large (max ~45 MB). Upload big videos directly to Drive or YouTube.');
+  if (bytes.length > 45 * 1024 * 1024) throw new Error('File too large (max ~45 MB). Put big videos on YouTube/Drive and paste the link.');
   const name = String(body.name || ('file-' + Date.now())).replace(/[\\\/:*?"<>|]/g, '_');
-  const blob = Utilities.newBlob(bytes, body.mimeType || 'application/octet-stream', name);
-  const file = getFolder_(body.folder).createFile(blob);
+  const file = getFolder_(body.folder).createFile(Utilities.newBlob(bytes, body.mimeType || 'application/octet-stream', name));
   if (body.isPublic !== false) file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { ok: true, id: file.getId(), url: 'https://drive.google.com/file/d/' + file.getId() + '/view', name: name, isPublic: body.isPublic !== false };
 }
-
 function setFilePublic_(fileId, isPublic) {
-  const id = extractId_(fileId);
-  const file = DriveApp.getFileById(id);
+  const m = String(fileId || '').match(/[-\w]{25,}/);
+  const file = DriveApp.getFileById(m ? m[0] : fileId);
   file.setSharing(isPublic ? DriveApp.Access.ANYONE_WITH_LINK : DriveApp.Access.PRIVATE, isPublic ? DriveApp.Permission.VIEW : DriveApp.Permission.NONE);
   return { ok: true };
-}
-
-function extractId_(s) {
-  s = String(s || '');
-  const m = s.match(/[-\w]{25,}/);
-  return m ? m[0] : s;
 }
 
 /* ───────────────────────── Contact form ───────────────────────── */
 
 function saveContact_(b) {
-  if (b.website) return { ok: true }; // honeypot: bots fill hidden field
+  if (b.website) return { ok: true }; // honeypot
   const name = String(b.name || '').slice(0, 100).trim();
   const message = String(b.message || '').slice(0, 3000).trim();
   if (!name || !message) return { ok: false, error: 'Name and message are required' };
-  const cache = CacheService.getScriptCache();
-  const n = Number(cache.get('contact_count') || 0);
-  if (n > 30) return { ok: false, error: 'Too many messages right now. Please try later.' };
-  cache.put('contact_count', String(n + 1), 3600);
+  if (tooMany_('contact_count', 30)) return { ok: false, error: 'Too many messages right now. Please try later.' };
+  bump_('contact_count');
+
+  const links = [];
+  const files = Array.isArray(b.files) ? b.files.slice(0, 3) : [];
+  if (files.length) {
+    const folder = subFolder_(getFolder_('documents'), 'Contact Attachments');
+    files.forEach(function (f) {
+      const type = String(f.mimeType || '');
+      if (!/^image\/(jpeg|png|webp|gif)$|^application\/pdf$/.test(type)) return;
+      const bytes = Utilities.base64Decode(String(f.data || ''));
+      if (!bytes.length || bytes.length > 6 * 1024 * 1024) return;
+      const safe = (nowText_().replace(/[: ]/g, '-') + ' ' + name + ' - ' + String(f.name || 'file')).replace(/[\\\/:*?"<>|]/g, '_').slice(0, 120);
+      const file = folder.createFile(Utilities.newBlob(bytes, type, safe)); // stays PRIVATE
+      links.push(file.getUrl());
+    });
+  }
   const sh = sheet_('messages');
-  ensureHeaders_(sh, TABS.messages.headers);
-  const row = ['msg-' + Utilities.getUuid().slice(0, 8), nowText_(), name,
-    String(b.email || '').slice(0, 120), String(b.phone || '').slice(0, 40),
-    String(b.subject || '').slice(0, 150), message, 'No'];
-  // prevent formula injection
-  const safe = row.map(function (v) { return /^[=+\-@]/.test(v) ? "'" + v : v; });
-  sh.appendRow(safe);
+  const headers = ensureHeaders_(sh, TABS.messages.headers);
+  const rowObj = { ID: 'msg-' + Utilities.getUuid().slice(0, 8), Date: nowText_(), Name: name, Email: String(b.email || '').slice(0, 120),
+    Phone: String(b.phone || '').slice(0, 40), Subject: String(b.subject || '').slice(0, 150), Message: message, Read: 'No', Attachments: links.join('\n') };
+  const row = headers.map(function (h) { const v = String(rowObj[h] || ''); return /^[=+\-@]/.test(v) ? "'" + v : v; });
+  sh.appendRow(row);
+
+  try {
+    const s = readKV_('settings', false);
+    if (String(s['Email Notifications'] || 'Yes').toLowerCase() !== 'no') {
+      const to = Session.getEffectiveUser().getEmail();
+      MailApp.sendEmail({
+        to: to, replyTo: /@/.test(rowObj.Email) ? rowObj.Email : undefined,
+        subject: '📩 New website message from ' + name + (rowObj.Subject ? ': ' + rowObj.Subject : ''),
+        body: 'Name: ' + name + '\nEmail: ' + rowObj.Email + '\nPhone: ' + rowObj.Phone + '\nSubject: ' + rowObj.Subject +
+          '\n\n' + message + (links.length ? '\n\nAttachments (private in your Drive):\n' + links.join('\n') : '') +
+          '\n\nOpen Admin Panel → Messages to reply.'
+      });
+    }
+  } catch (err) { /* email is optional */ }
   return { ok: true };
 }
 
@@ -427,10 +483,14 @@ function saveContact_(b) {
 
 function createBackup_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const assets = getFolder_('assets');
-  const it = assets.getFoldersByName('Backups');
-  const folder = it.hasNext() ? it.next() : assets.createFolder('Backups');
-  const name = 'Master Database Backup ' + Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy-MM-dd HH-mm');
+  const folder = subFolder_(getFolder_('assets'), 'Backups');
+  const name = 'Master Database Backup ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH-mm');
   const copy = DriveApp.getFileById(ss.getId()).makeCopy(name, folder);
+  // keep the newest 12 backups
+  const files = [];
+  const it = folder.getFiles();
+  while (it.hasNext()) { const f = it.next(); if (/^Master Database Backup /.test(f.getName())) files.push(f); }
+  files.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+  files.slice(12).forEach(function (f) { f.setTrashed(true); });
   return { ok: true, url: copy.getUrl(), name: name };
 }

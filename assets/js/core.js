@@ -6,7 +6,8 @@
   const DEMO = !API;
 
   /* ───────── Content structure (matches the Master Sheet tabs) ───────── */
-  const STATUS = ['Published', 'Draft'];
+  const STATUS = ['Published', 'Draft', 'Protected'];
+  const ACT_TYPES = ['Co-Activity', 'Dealer Meeting', 'Market Visit', 'Business Development', 'Team Activity', 'Training Session', 'Other'];
   const SECTIONS = {
     education: {
       sheet: 'Education', title: 'Education', bn: 'শিক্ষাগত যোগ্যতা', icon: 'grad', route: 'education', folder: 'education',
@@ -24,28 +25,47 @@
       ]
     },
     experience: {
-      sheet: 'Work Experience', title: 'Professional Experience', bn: 'চাকরির অভিজ্ঞতা', icon: 'briefcase', route: 'experience', folder: 'experience',
+      sheet: 'Work Experience', title: 'Professional Experience', bn: 'চাকরির অভিজ্ঞতা ও কোম্পানি', icon: 'briefcase', route: 'experience', folder: 'experience',
       titleField: 'Designation', subField: 'Company', dateField: 'Start Date',
       fields: [
         { k: 'Designation', label: 'পদবি', req: true },
         { k: 'Company', label: 'কোম্পানির নাম', req: true },
-        { k: 'Department', label: 'বিভাগ / Department' },
-        { k: 'Location', label: 'কর্মস্থল / Territory' },
-        { k: 'Start Date', label: 'যোগদানের তারিখ', type: 'month', half: true },
-        { k: 'End Date', label: 'শেষ তারিখ', type: 'month', half: true },
+        { k: 'Department', label: 'বিভাগ / Department', half: true },
+        { k: 'Location', label: 'কর্মস্থল / Territory', half: true },
+        { k: 'Start Date', label: 'যোগদানের মাস', type: 'month', half: true },
+        { k: 'End Date', label: 'শেষ মাস', type: 'month', half: true },
         { k: 'Current Job', label: 'বর্তমানে এখানে কাজ করছি', type: 'yesno' },
         { k: 'Responsibilities', label: 'দায়িত্বসমূহ (প্রতিটি নতুন লাইনে)', type: 'textarea' },
-        { k: 'Achievements', label: 'অর্জনসমূহ (প্রতিটি নতুন লাইনে)', type: 'textarea' },
-        { k: 'Company Logo', label: 'কোম্পানির লোগো', type: 'image' }
+        { k: 'Achievements', label: 'এই কোম্পানিতে অর্জনসমূহ (প্রতিটি নতুন লাইনে)', type: 'textarea' },
+        { k: 'Company Logo', label: 'কোম্পানির লোগো', type: 'image' },
+        { section: 'কোম্পানির Details পাতা' },
+        { k: 'Company About', label: 'কোম্পানির পরিচিতি', type: 'textarea' },
+        { k: 'Company Website', label: 'কোম্পানির ওয়েবসাইট (https://...)' },
+        { k: 'Company Cover', label: 'কোম্পানির কভার ছবি', type: 'image' },
+        { k: 'Offers & News', label: 'চলমান অফার / খবর', type: 'textarea' },
+        { k: 'Price List', label: 'প্রাইস লিস্ট (PDF/ছবি)', type: 'file', forcePublic: true },
+        { k: 'Price List Access', label: 'প্রাইস লিস্ট কে দেখতে পারবে', type: 'select', options: ['Public', 'Protected', 'Hidden'], hint: 'Protected = শুধু Access Password জানলে দেখা যাবে। Hidden = কেউ দেখবে না।' }
+      ]
+    },
+    products: {
+      sheet: 'Company Products', title: 'Company Products', bn: 'কোম্পানির প্রোডাক্ট', icon: 'box', folder: 'experience',
+      titleField: 'Product', subField: 'Company',
+      fields: [
+        { k: 'Company', label: 'কোন কোম্পানির', type: 'company', req: true },
+        { k: 'Product', label: 'প্রোডাক্টের নাম', req: true },
+        { k: 'Category', label: 'ক্যাটাগরি', half: true },
+        { k: 'Price', label: 'দাম (ঐচ্ছিক)', half: true },
+        { k: 'Image', label: 'ছবি', type: 'image' },
+        { k: 'Description', label: 'বিবরণ', type: 'textarea' }
       ]
     },
     training: {
       sheet: 'Training & Skills', title: 'Training & Skills', bn: 'ট্রেনিং ও দক্ষতা', icon: 'award', route: 'training', folder: 'training',
       titleField: 'Title', subField: 'Organization', dateField: 'Date',
       fields: [
-        { k: 'Type', label: 'ধরন', type: 'select', options: ['Training', 'Certificate', 'Professional Skill', 'Personal Skill'], req: true },
+        { k: 'Type', label: 'ধরন', type: 'select', options: ['Training', 'Certificate', 'Award', 'Professional Skill', 'Personal Skill'], req: true },
         { k: 'Title', label: 'নাম / শিরোনাম', req: true },
-        { k: 'Organization', label: 'প্রতিষ্ঠান (ট্রেনিং/সার্টিফিকেটের জন্য)' },
+        { k: 'Organization', label: 'প্রতিষ্ঠান' },
         { k: 'Date', label: 'তারিখ', type: 'date', half: true },
         { k: 'Duration', label: 'সময়কাল (যেমন: 3 days)', half: true },
         { k: 'Skill Level', label: 'দক্ষতার মাত্রা % (শুধু Skill-এর জন্য)', type: 'number' },
@@ -54,12 +74,13 @@
       ]
     },
     career: {
-      sheet: 'Career & Job', title: 'Career & Job', bn: 'ক্যারিয়ার ও অর্জন', icon: 'rocket', route: 'career', folder: 'experience',
+      sheet: 'Career & Job', title: 'Career & Achievements', bn: 'ক্যারিয়ার ও অর্জন', icon: 'rocket', route: 'career', folder: 'experience',
       titleField: 'Title', subField: 'Category', dateField: 'Date',
       fields: [
         { k: 'Title', label: 'শিরোনাম', req: true },
         { k: 'Category', label: 'ধরন', type: 'select', options: ['Career Summary', 'Achievement', 'Award', 'Project', 'Responsibility'] },
-        { k: 'Organization', label: 'প্রতিষ্ঠান' },
+        { k: 'Company', label: 'কোন কোম্পানিতে (ঐচ্ছিক)', type: 'company' },
+        { k: 'Organization', label: 'প্রতিষ্ঠান (অন্য হলে)' },
         { k: 'Date', label: 'তারিখ', type: 'date' },
         { k: 'Description', label: 'বিবরণ', type: 'textarea' },
         { k: 'Image', label: 'ছবি', type: 'image' }
@@ -87,7 +108,22 @@
         { k: 'Title', label: 'শিরোনাম' },
         { k: 'Album', label: 'অ্যালবাম (যেমন: Family, Office, Friends)', half: true },
         { k: 'Date', label: 'তারিখ', type: 'date', half: true },
+        { k: 'Location', label: 'জায়গা', half: true },
+        { k: 'Tags', label: 'ট্যাগ (কমা দিয়ে)', half: true },
         { k: 'Caption', label: 'ক্যাপশন', type: 'textarea' }
+      ]
+    },
+    videos: {
+      sheet: 'Videos', title: 'Videos', bn: 'ভিডিও', icon: 'video', route: 'videos', folder: 'gallery',
+      titleField: 'Title', subField: 'Category', dateField: 'Date',
+      fields: [
+        { k: 'Title', label: 'শিরোনাম', req: true },
+        { k: 'Video Link', label: 'ভিডিও লিংক (YouTube বা Google Drive)', req: true },
+        { k: 'Category', label: 'ক্যাটাগরি (যেমন: Market Visit, Travel)', half: true },
+        { k: 'Date', label: 'তারিখ', type: 'date', half: true, def: 'today' },
+        { k: 'Company', label: 'কোন কোম্পানির কাজ (ঐচ্ছিক)', type: 'company' },
+        { k: 'Thumbnail', label: 'থাম্বনেইল ছবি (YouTube হলে লাগবে না)', type: 'image' },
+        { k: 'Description', label: 'বিবরণ', type: 'textarea' }
       ]
     },
     travel: {
@@ -108,7 +144,8 @@
       titleField: 'Title', subField: 'Activity Type', dateField: 'Date',
       fields: [
         { k: 'Title', label: 'শিরোনাম', req: true },
-        { k: 'Activity Type', label: 'ধরন', type: 'select', options: ['Co-Activity', 'Dealer Meeting', 'Market Visit', 'Business Development', 'Team Activity', 'Training Session', 'Other'] },
+        { k: 'Activity Type', label: 'ধরন', type: 'select', options: ACT_TYPES },
+        { k: 'Company', label: 'কোন কোম্পানির কাজ', type: 'company' },
         { k: 'Date', label: 'তারিখ', type: 'date', half: true, def: 'today' },
         { k: 'Location', label: 'স্থান', half: true },
         { k: 'Description', label: 'বিবরণ', type: 'textarea' },
@@ -120,6 +157,7 @@
       titleField: 'Title', subField: 'Market / Area', dateField: 'Date',
       fields: [
         { k: 'Title', label: 'শিরোনাম', req: true },
+        { k: 'Company', label: 'কোন কোম্পানির কাজ', type: 'company' },
         { k: 'Market / Area', label: 'মার্কেট / এলাকা', half: true },
         { k: 'Date', label: 'তারিখ', type: 'date', half: true, def: 'today' },
         { k: 'Description', label: 'বিবরণ', type: 'textarea' },
@@ -132,11 +170,53 @@
       fields: [
         { k: 'Title', label: 'শিরোনাম', req: true },
         { k: 'Activity Type', label: 'ধরন', type: 'select', options: ['Sales Campaign', 'Target Achievement', 'Product Launch', 'Dealer Program', 'Promotion', 'Other'] },
+        { k: 'Company', label: 'কোন কোম্পানির কাজ', type: 'company' },
         { k: 'Date', label: 'তারিখ', type: 'date', half: true, def: 'today' },
         { k: 'Area', label: 'এলাকা', half: true },
         { k: 'Result', label: 'ফলাফল / অর্জন' },
         { k: 'Description', label: 'বিবরণ', type: 'textarea' },
         { k: 'Images', label: 'ছবি', type: 'images' }
+      ]
+    },
+    apps: {
+      sheet: 'My Apps', title: 'My Apps', bn: 'আমার বানানো অ্যাপ', icon: 'apps', route: 'apps', folder: 'assets',
+      titleField: 'Name', subField: 'Category', dateField: 'Created Date',
+      fields: [
+        { k: 'Name', label: 'অ্যাপের নাম', req: true },
+        { k: 'App Link', label: 'অ্যাপের লিংক (https://...)', req: true },
+        { k: 'Logo', label: 'লোগো (চৌকো ছবি)', type: 'image' },
+        { k: 'Icon Color', label: 'লোগো না থাকলে আইকনের রং', type: 'color', def: '#663ab8' },
+        { k: 'Category', label: 'ক্যাটাগরি (যেমন: Most Used, Territory, Personal)', half: true },
+        { k: 'Platform', label: 'প্ল্যাটফর্ম', half: true },
+        { k: 'Access', label: 'ব্যবহার', type: 'select', options: ['Open for all', 'Login required'] },
+        { k: 'Description', label: 'অ্যাপটি কী কাজে লাগে', type: 'textarea' },
+        { k: 'Screenshots', label: 'স্ক্রিনশট', type: 'images' },
+        { k: 'Created Date', label: 'তৈরির তারিখ', type: 'date', half: true },
+        { k: 'Featured', label: 'হোম পেজের চলমান সারিতে আগে দেখাবে', type: 'yesno', half: true }
+      ]
+    },
+    websites: {
+      sheet: 'My Websites', title: 'My Websites', bn: 'আমার ওয়েবসাইট', icon: 'monitor', route: 'websites', folder: 'assets',
+      titleField: 'Name', subField: 'URL',
+      fields: [
+        { k: 'Name', label: 'ওয়েবসাইটের নাম', req: true },
+        { k: 'URL', label: 'লিংক (https://...)', req: true },
+        { k: 'Category', label: 'ক্যাটাগরি' },
+        { k: 'Preview Image', label: 'প্রিভিউ ছবি (স্ক্রিনশট)', type: 'image' },
+        { k: 'Logo', label: 'লোগো', type: 'image' },
+        { k: 'Description', label: 'বিবরণ', type: 'textarea' }
+      ]
+    },
+    testimonials: {
+      sheet: 'Testimonials', title: 'Testimonials', bn: 'অন্যদের মতামত', icon: 'quote', folder: 'assets',
+      titleField: 'Name', subField: 'Organization', dateField: 'Date',
+      fields: [
+        { k: 'Name', label: 'যিনি বলেছেন তাঁর নাম', req: true },
+        { k: 'Designation', label: 'পদবি', half: true },
+        { k: 'Organization', label: 'প্রতিষ্ঠান', half: true },
+        { k: 'Quote', label: 'তিনি যা বলেছেন (হুবহু, অনুমতি নিয়ে)', type: 'textarea', req: true },
+        { k: 'Photo', label: 'ছবি (অনুমতি থাকলে)', type: 'image' },
+        { k: 'Date', label: 'তারিখ', type: 'date' }
       ]
     },
     social: {
@@ -163,9 +243,9 @@
     { k: 'Thoughts & Interests', label: 'চিন্তাভাবনা ও আগ্রহ', type: 'textarea' },
     { k: 'Email', label: 'ইমেইল' },
     { k: 'Phone', label: 'ফোন নম্বর' },
-    { k: 'WhatsApp', label: 'WhatsApp নম্বর' },
+    { k: 'WhatsApp', label: 'WhatsApp নম্বর (যেমন 8801XXXXXXXXX)' },
     { k: 'Address', label: 'ঠিকানা' },
-    { k: 'Profile Photo', label: 'প্রধান প্রোফাইল ছবি', type: 'image', folder: 'profile' },
+    { k: 'Profile Photo', label: 'প্রধান প্রোফাইল ছবি (হোম পেজ)', type: 'image', folder: 'profile' },
     { k: 'About Photo', label: 'About পেজের ছবি', type: 'image', folder: 'profile' },
     { k: 'CV File', label: 'CV (PDF)', type: 'file', folder: 'documents', forcePublic: true },
     { k: 'Hero Script Line', label: 'হোম পেজের হাতের লেখা স্টাইলের লাইন' },
@@ -173,35 +253,110 @@
   ];
 
   const SETTINGS_FIELDS = [
+    { section: 'সাধারণ' },
     { k: 'Site Title', label: 'ওয়েবসাইটের শিরোনাম (ব্রাউজার ও Google-এ)' },
     { k: 'Meta Description', label: 'Google-এ দেখানোর বিবরণ (SEO)', type: 'textarea' },
+    { k: 'Site URL', label: 'ওয়েবসাইটের ঠিকানা (QR কোড ও শেয়ারের জন্য)' },
+    { k: 'Default Language', label: 'শুরুতে কোন ভাষা', type: 'select', options: ['en', 'bn'] },
+    { section: 'লোগো ও রং' },
     { k: 'Logo Text', label: 'লোগোর লেখা' },
     { k: 'Logo Subtitle', label: 'লোগোর নিচের লেখা' },
     { k: 'Logo Image', label: 'লোগো ছবি (ঐচ্ছিক)', type: 'image', folder: 'assets' },
     { k: 'Primary Color', label: 'প্রধান রং (Navy)', type: 'color', def: '#0B1F4B' },
     { k: 'Accent Color', label: 'হাইলাইট রং (Gold)', type: 'color', def: '#F5B301' },
     { k: 'Default Theme', label: 'ডিফল্ট মোড', type: 'select', options: ['dark', 'light'] },
-    { k: 'Hero Background Image', label: 'হোম পেজের ব্যাকগ্রাউন্ড ছবি (ঐচ্ছিক)', type: 'image', folder: 'assets' },
+    { section: 'হোম পেজ' },
+    { k: 'Hero Slideshow Photos', label: 'আপনার আরও ছবি — হোম পেজের ফ্রেমে একটার পর একটা বদলাবে', type: 'images', folder: 'profile' },
+    { k: 'Hero Background Images', label: 'ব্যাকগ্রাউন্ড ছবি — আলোর মতো একটার পর একটা আসবে', type: 'images', folder: 'assets' },
+    { k: 'Show Stats', label: 'পরিসংখ্যান কার্ড (সংখ্যা গুনে উঠবে)', type: 'yesno' },
+    { k: 'Show Apps Strip', label: 'অ্যাপ ও ওয়েবসাইটের চলমান সারি', type: 'yesno' },
+    { k: 'Show Loading Animation', label: 'সাইট খোলার সময় SH লোগো অ্যানিমেশন', type: 'yesno' },
+    { k: 'Mouse Glow Effect', label: 'কম্পিউটারে মাউসের সাথে সোনালি আলো', type: 'yesno' },
+    { section: 'ঘোষণা (Notice)' },
+    { k: 'Show Notice', label: 'উপরে ঘোষণা দেখাবে', type: 'yesno' },
+    { k: 'Notice Text', label: 'ঘোষণার লেখা' },
+    { k: 'Notice Link', label: 'ঘোষণার লিংক (ঐচ্ছিক)' },
+    { section: 'যোগাযোগ' },
+    { k: 'Show Contact Form', label: 'Contact পেজে মেসেজ ফর্ম', type: 'yesno' },
+    { k: 'Allow Attachments', label: 'মেসেজের সাথে ছবি/PDF পাঠানো যাবে', type: 'yesno' },
+    { k: 'Email Notifications', label: 'নতুন মেসেজ এলে আমাকে ইমেইল করবে', type: 'yesno' },
+    { k: 'Show WhatsApp Button', label: 'কোণায় WhatsApp বাটন', type: 'yesno' },
+    { section: 'ফুটার' },
     { k: 'Footer Quote', label: 'ফুটারের উক্তি' },
     { k: 'Footer Text', label: 'ফুটারের লেখা' },
-    { k: 'Show Stats', label: 'হোম পেজে পরিসংখ্যান কার্ড দেখাবে', type: 'yesno' },
-    { k: 'Show Contact Form', label: 'Contact পেজে মেসেজ ফর্ম দেখাবে', type: 'yesno' },
-    { k: 'Hidden Sections', label: 'যে বিভাগগুলো লুকিয়ে রাখবেন', type: 'sections' }
+    { k: 'Show Date Time', label: 'ফুটারে আজকের তারিখ ও সময়', type: 'yesno' }
   ];
 
-  const NAV = [
-    { route: '', label: 'Home', icon: 'home' },
-    { route: 'about', label: 'About Me', icon: 'user' },
-    { route: 'education', label: 'Education', icon: 'grad', needs: ['education'] },
-    { route: 'experience', label: 'Experience', icon: 'briefcase', needs: ['experience'] },
-    { route: 'training', label: 'Training', icon: 'award', needs: ['training'] },
-    { route: 'career', label: 'Career', icon: 'rocket', needs: ['career'] },
-    { route: 'blog', label: 'Blog', icon: 'pen', needs: ['blog'] },
-    { route: 'gallery', label: 'Gallery', icon: 'image', needs: ['gallery'] },
-    { route: 'travel', label: 'Travel', icon: 'plane', needs: ['travel'] },
-    { route: 'activities', label: 'Activities', icon: 'users', needs: ['professional', 'market', 'sales'] },
-    { route: 'contact', label: 'Contact', icon: 'mail' }
+  /* Default menus. Labels, order and visibility can be changed in Admin → Menus. */
+  const DEFAULT_MENUS = [
+    { key: 'home', label: 'Home', bn: 'হোম', icon: 'home' },
+    { key: 'about', label: 'About Me', bn: 'আমার সম্পর্কে', icon: 'user' },
+    { key: 'education', label: 'Education', bn: 'শিক্ষা', icon: 'grad' },
+    { key: 'experience', label: 'Experience', bn: 'অভিজ্ঞতা', icon: 'briefcase' },
+    { key: 'training', label: 'Training & Skills', bn: 'ট্রেনিং ও দক্ষতা', icon: 'award' },
+    { key: 'achievements', label: 'Achievements', bn: 'অর্জন', icon: 'trophy' },
+    { key: 'career', label: 'Career', bn: 'ক্যারিয়ার', icon: 'rocket' },
+    { key: 'activities', label: 'Activities', bn: 'কার্যক্রম', icon: 'users' },
+    { key: 'apps', label: 'My Apps', bn: 'আমার অ্যাপ', icon: 'apps' },
+    { key: 'websites', label: 'My Websites', bn: 'আমার ওয়েবসাইট', icon: 'monitor' },
+    { key: 'blog', label: 'Blog', bn: 'ব্লগ', icon: 'pen' },
+    { key: 'gallery', label: 'Gallery', bn: 'গ্যালারি', icon: 'image' },
+    { key: 'videos', label: 'Videos', bn: 'ভিডিও', icon: 'video' },
+    { key: 'travel', label: 'Travel', bn: 'ভ্রমণ', icon: 'plane' },
+    { key: 'cv', label: 'CV', bn: 'সিভি', icon: 'file' },
+    { key: 'contact', label: 'Contact', bn: 'যোগাযোগ', icon: 'mail' }
   ];
+  const MENU_ICONS = ['home', 'user', 'grad', 'briefcase', 'award', 'trophy', 'rocket', 'users', 'apps', 'monitor', 'pen', 'image', 'video', 'plane', 'file', 'mail', 'star', 'heart', 'globe', 'store', 'trend', 'box', 'calendar', 'bell', 'link', 'sparkle', 'shield', 'quote'];
+  function resolveMenus(rows, withHidden) {
+    const byKey = {};
+    (rows || []).forEach(r => { if (r.Key) byKey[String(r.Key).toLowerCase()] = r; });
+    const out = DEFAULT_MENUS.map((d, i) => {
+      const r = byKey[d.key] || {};
+      return { key: d.key, type: 'builtin', label: r.Label || d.label, bn: r['Label BN'] || d.bn, icon: r.Icon || d.icon,
+        order: r.Order !== undefined && r.Order !== '' ? parseFloat(r.Order) : (i + 1) * 10, visible: !r.Status || String(r.Status).toLowerCase() !== 'draft', row: r.ID ? r : null };
+    });
+    (rows || []).forEach(r => {
+      const t = String(r.Type || '').toLowerCase();
+      if (t !== 'page' && t !== 'link') return;
+      out.push({ key: 'p/' + r.ID, id: r.ID, type: t, label: r.Label || 'Page', bn: r['Label BN'] || r.Label || 'পাতা', icon: r.Icon || 'star',
+        order: r.Order !== '' && r.Order !== undefined ? parseFloat(r.Order) : 999, visible: String(r.Status || '').toLowerCase() === 'published', url: r.URL, content: r.Content, image: r.Image, row: r });
+    });
+    out.sort((a, b) => (isNaN(a.order) ? 999 : a.order) - (isNaN(b.order) ? 999 : b.order));
+    return withHidden ? out : out.filter(m => m.visible);
+  }
+  const NAV = DEFAULT_MENUS.map(m => ({ route: m.key === 'home' ? '' : m.key, label: m.label, icon: m.icon }));
+
+  /* UI words in English and Bangla */
+  const I18N = {
+    en: { viewAll: 'View All', viewDetails: 'View Details', readMore: 'Read More', downloadCV: 'Download CV', contactMe: 'Contact Me', aboutMe: 'About Me',
+      search: 'Search...', all: 'All', comingSoon: 'New content is coming soon.', nothingFound: 'Nothing found', getInTouch: 'Get In Touch', share: 'Share',
+      shareProfile: 'Share Profile', copyLink: 'Copy link', copied: 'Link copied', send: 'Send Message', sending: 'Sending...', sent: 'Thank you! Your message has been sent.',
+      yourName: 'Your Name *', yourEmail: 'Your Email', yourPhone: 'Your Phone', subject: 'Subject', yourMessage: 'Your Message *', attach: 'Attach photo / PDF (optional, max 3, 5MB each)',
+      protectedItems: 'protected items', unlock: 'Unlock', accessPassword: 'Access password', enterAccess: 'Some items are private. Enter the access password to see them.',
+      latestActivities: 'Latest Activities', myJourney: 'My Journey', myBlog: 'My Blog', travel: 'Travel & Memories', testimonials: 'What People Say',
+      myApps: 'My Apps', myWebsites: 'My Websites', openApp: 'Open App', visit: 'Visit Website', loginReq: 'Login required', openAll: 'Open for all',
+      products: 'Products', priceList: 'Price List', offers: 'Offers & News', achievements: 'Achievements', responsibilities: 'Responsibilities',
+      companyWebsite: 'Company Website', moments: 'Work Moments', details: 'Details', present: 'Present', current: 'Current', monthly: 'Monthly Summary',
+      printCV: 'Print / Save as PDF', scanQR: 'Scan to open my website', likes: 'likes', like: 'Like', minRead: 'min read', today: 'Today',
+      years: 'Years Experience', trainings: 'Trainings & Certifications', activitiesN: 'Professional Activities', places: 'Places Visited', posts: 'Blog Posts', photos: 'Photos & Memories', appsN: 'Apps Built',
+      notFound: 'Page not found', goHome: 'Go Home', home: 'Home', location: 'Location', email: 'Email', phone: 'Phone', name: 'Name', designation: 'Designation', company: 'Company', territory: 'Territory',
+      skills: 'My Skills', goals: 'My Goals & Future Plans', interests: 'My Thoughts & Interests', proSkills: 'Professional Skills', perSkills: 'Personal Skills', trainCert: 'Trainings & Certificates',
+      watch: 'Watch video', education: 'Education', experience: 'Experience', training: 'Training' },
+    bn: { viewAll: 'সব দেখুন', viewDetails: 'বিস্তারিত', readMore: 'আরও পড়ুন', downloadCV: 'সিভি ডাউনলোড', contactMe: 'যোগাযোগ', aboutMe: 'আমার সম্পর্কে',
+      search: 'খুঁজুন...', all: 'সব', comingSoon: 'শীঘ্রই নতুন তথ্য আসছে।', nothingFound: 'কিছু পাওয়া যায়নি', getInTouch: 'যোগাযোগ করুন', share: 'শেয়ার',
+      shareProfile: 'প্রোফাইল শেয়ার', copyLink: 'লিংক কপি', copied: 'লিংক কপি হয়েছে', send: 'মেসেজ পাঠান', sending: 'পাঠানো হচ্ছে...', sent: 'ধন্যবাদ! আপনার মেসেজ পৌঁছেছে।',
+      yourName: 'আপনার নাম *', yourEmail: 'আপনার ইমেইল', yourPhone: 'আপনার ফোন', subject: 'বিষয়', yourMessage: 'আপনার মেসেজ *', attach: 'ছবি / PDF যুক্ত করুন (ঐচ্ছিক, সর্বোচ্চ ৩টি, প্রতিটি ৫MB)',
+      protectedItems: 'টি সুরক্ষিত আইটেম', unlock: 'খুলুন', accessPassword: 'অ্যাক্সেস পাসওয়ার্ড', enterAccess: 'কিছু তথ্য সুরক্ষিত। দেখতে অ্যাক্সেস পাসওয়ার্ড দিন।',
+      latestActivities: 'সাম্প্রতিক কার্যক্রম', myJourney: 'আমার পথচলা', myBlog: 'আমার ব্লগ', travel: 'ভ্রমণ ও স্মৃতি', testimonials: 'অন্যরা যা বলেন',
+      myApps: 'আমার অ্যাপ', myWebsites: 'আমার ওয়েবসাইট', openApp: 'অ্যাপ খুলুন', visit: 'ওয়েবসাইট দেখুন', loginReq: 'লগইন লাগবে', openAll: 'সবার জন্য খোলা',
+      products: 'প্রোডাক্ট', priceList: 'প্রাইস লিস্ট', offers: 'অফার ও খবর', achievements: 'অর্জন', responsibilities: 'দায়িত্ব',
+      companyWebsite: 'কোম্পানির ওয়েবসাইট', moments: 'কাজের মুহূর্ত', details: 'বিস্তারিত', present: 'বর্তমান', current: 'বর্তমান', monthly: 'মাসিক সারাংশ',
+      printCV: 'প্রিন্ট / PDF সেভ', scanQR: 'স্ক্যান করে আমার ওয়েবসাইট খুলুন', likes: 'লাইক', like: 'লাইক', minRead: 'মিনিট পড়া', today: 'আজ',
+      years: 'বছরের অভিজ্ঞতা', trainings: 'ট্রেনিং ও সার্টিফিকেট', activitiesN: 'পেশাগত কার্যক্রম', places: 'ঘুরে দেখা স্থান', posts: 'ব্লগ লেখা', photos: 'ছবি ও স্মৃতি', appsN: 'বানানো অ্যাপ',
+      notFound: 'পাতাটি পাওয়া যায়নি', goHome: 'হোমে যান', home: 'হোম', location: 'অবস্থান', email: 'ইমেইল', phone: 'ফোন', name: 'নাম', designation: 'পদবি', company: 'প্রতিষ্ঠান', territory: 'কর্মএলাকা',
+      skills: 'আমার দক্ষতা', goals: 'লক্ষ্য ও ভবিষ্যৎ পরিকল্পনা', interests: 'চিন্তাভাবনা ও আগ্রহ', proSkills: 'পেশাগত দক্ষতা', perSkills: 'ব্যক্তিগত দক্ষতা', trainCert: 'ট্রেনিং ও সার্টিফিকেট',
+      watch: 'ভিডিও দেখুন', education: 'শিক্ষা', experience: 'অভিজ্ঞতা', training: 'ট্রেনিং' }
+  };
 
   /* ───────── Demo data (only used when API_URL is empty) ───────── */
   function demoSeed() {
@@ -219,12 +374,11 @@
       ]),
       settings: [
         ['Site Title', 'Md Safayat Hossain – Personal Portfolio'],
-        ['Meta Description', 'Personal portfolio of Md Safayat Hossain: career, experience, training, blog, travel and professional activities.'],
-        ['Logo Text', 'SH'], ['Logo Subtitle', 'Dream • Plan • Achieve'], ['Logo Image', ''],
-        ['Primary Color', '#0B1F4B'], ['Accent Color', '#F5B301'], ['Default Theme', 'dark'],
-        ['Hero Background Image', ''], ['Footer Quote', 'Life is a journey, not a destination...'],
-        ['Footer Text', 'Made with love for a better tomorrow'], ['Show Stats', 'Yes'],
-        ['Show Contact Form', 'Yes'], ['Hidden Sections', '']
+        ['Meta Description', 'Personal portfolio of Md Safayat Hossain.'],
+        ['Logo Text', 'SH'], ['Logo Subtitle', 'Dream • Plan • Achieve'], ['Primary Color', '#0B1F4B'], ['Accent Color', '#F5B301'], ['Default Theme', 'dark'],
+        ['Footer Quote', 'Life is a journey, not a destination...'], ['Footer Text', 'Made with love for a better tomorrow'], ['Show Stats', 'Yes'],
+        ['Show Contact Form', 'Yes'], ['Show Date Time', 'Yes'], ['Default Language', 'en'], ['Allow Attachments', 'Yes'], ['Show Apps Strip', 'Yes'],
+        ['Show WhatsApp Button', 'Yes'], ['Show Loading Animation', 'Yes'], ['Mouse Glow Effect', 'Yes'], ['Show Notice', 'No']
       ].map(([k, v]) => ({ Setting: k, Value: v })),
       education: [
         { ID: 'seed-edu-1', Degree: 'MBA', 'Passing Year': 'Running', Status: 'Draft', Order: '1' },
@@ -233,11 +387,12 @@
       experience: [
         { ID: 'seed-exp-1', Designation: 'Territory Sales Manager (TSM)', Company: 'Savoy Ice Cream Factory Limited', Department: 'Sales', Location: 'Dohar Territory', 'Current Job': 'Yes', Status: 'Draft', Order: '1' }
       ],
+      menus: [], products: [], videos: [], apps: [], websites: [], testimonials: [],
       training: [], career: [], blog: [], gallery: [], travel: [],
       professional: [], market: [], sales: [], social: [], messages: []
     };
   }
-  const DEMO_KEY = 'sh_demo_db_v1';
+  const DEMO_KEY = 'sh_demo_db_v2';
   function demoDB() {
     try { const s = localStorage.getItem(DEMO_KEY); if (s) return JSON.parse(s); } catch (e) {}
     const d = demoSeed(); demoSave(d); return d;
@@ -251,11 +406,15 @@
   }
   function demoPublic() {
     const d = demoDB();
-    const out = { updated: new Date().toISOString(), personal: kvToObj(d.personal, 'Field', true), settings: kvToObj(d.settings, 'Setting') };
-    Object.keys(SECTIONS).forEach(k => {
-      out[k] = (d[k] || []).filter(pub).map(r => {
+    const out = { updated: new Date().toISOString(), personal: kvToObj(d.personal, 'Field', true), settings: kvToObj(d.settings, 'Setting'), protectedCounts: {}, likes: d._likes || {}, hasAccessPassword: !!d._access };
+    Object.keys(SECTIONS).concat(['menus']).forEach(k => {
+      const rows = d[k] || [];
+      const prot = rows.filter(r => String(r.Status).toLowerCase() === 'protected').length;
+      if (prot) out.protectedCounts[k] = prot;
+      out[k] = rows.filter(r => pub(r) || (k === 'menus' && String(r.Type).toLowerCase() === 'builtin')).map(r => {
         const c = Object.assign({}, r);
         if ('Certificate Public' in c && String(c['Certificate Public']).toLowerCase() !== 'yes') c.Certificate = '';
+        if (k === 'experience' && String(c['Price List Access']).toLowerCase() === 'protected') { if (c['Price List']) c['Price List Locked'] = 'Yes'; c['Price List'] = ''; }
         return c;
       });
     });
@@ -269,16 +428,26 @@
     const a = body.action;
     if (a === 'login') return body.password === 'demo' ? { ok: true, token: 'demo' } : { ok: false, error: 'Demo mode password is: demo' };
     if (a === 'contact') {
-      d.messages.push({ ID: uid('msg'), Date: nowText(), Name: body.name, Email: body.email, Phone: body.phone, Subject: body.subject, Message: body.message, Read: 'No' });
+      d.messages.push({ ID: uid('msg'), Date: nowText(), Name: body.name, Email: body.email, Phone: body.phone, Subject: body.subject, Message: body.message, Read: 'No', Attachments: (body.files || []).map(f => f.name + ' (demo)').join('\n') });
       demoSave(d); return { ok: true };
     }
-    if (a === 'getAll') return { ok: true, data: Object.assign({ folders: {}, sheetUrl: CFG.SHEET_URL, rootUrl: CFG.DRIVE_URL }, d) };
+    if (a === 'getAll') return { ok: true, data: Object.assign({ folders: {}, sheetUrl: CFG.SHEET_URL, rootUrl: CFG.DRIVE_URL, visits: d._visits || {}, likes: d._likes || {}, hasAccessPassword: !!d._access, backendVersion: 2 }, d) };
+    if (a === 'hit') { const v = d._visits = d._visits || { total: 0, days: {} }; const day = new Date().toISOString().slice(0, 10); v.total++; v.days[day] = (v.days[day] || 0) + 1; demoSave(d); return { ok: true }; }
+    if (a === 'like') { const l = d._likes = d._likes || {}; l[body.id] = (l[body.id] || 0) + 1; demoSave(d); return { ok: true, likes: l[body.id] }; }
+    if (a === 'setAccessPassword') { d._access = body.newPassword || ''; demoSave(d); return { ok: true }; }
+    if (a === 'unlock') {
+      if (!d._access || body.password !== d._access) return { ok: false, error: 'Wrong access password' };
+      const out = {};
+      Object.keys(SECTIONS).forEach(k => { const r = (d[k] || []).filter(x => String(x.Status).toLowerCase() === 'protected' || (pub(x) && ((k === 'experience' && String(x['Price List Access']).toLowerCase() === 'protected') || (x.Certificate && String(x['Certificate Public']).toLowerCase() !== 'yes')))); if (r.length) out[k] = r; });
+      return { ok: true, data: out };
+    }
     if (a === 'saveRow') {
       const list = d[body.tab] = d[body.tab] || [];
       const row = Object.assign({}, body.row);
       if (!row.ID) row.ID = uid(body.tab.slice(0, 3));
-      row.Updated = nowText(); if (!row.Status && body.tab !== 'messages') row.Status = 'Draft';
+      row.Updated = nowText();
       const i = list.findIndex(r => r.ID === row.ID);
+      if (i < 0 && !row.Status && body.tab !== 'messages') row.Status = 'Draft';
       if (i > -1) list[i] = Object.assign(list[i], row); else list.push(row);
       demoSave(d); return { ok: true, row: i > -1 ? list[i] : row };
     }
@@ -464,6 +633,19 @@
     up: '<path d="m6 15 6-6 6 6"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
     refresh: '<path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M4 3v5h5M20 21v-5h-5"/>',
+    apps: '<rect x="3" y="3" width="5" height="5" rx="1.2"/><rect x="9.5" y="3" width="5" height="5" rx="1.2"/><rect x="16" y="3" width="5" height="5" rx="1.2"/><rect x="3" y="9.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="16" y="9.5" width="5" height="5" rx="1.2"/><rect x="3" y="16" width="5" height="5" rx="1.2"/><rect x="9.5" y="16" width="5" height="5" rx="1.2"/><rect x="16" y="16" width="5" height="5" rx="1.2"/>',
+    monitor: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    video: '<rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3v10l-6-3z"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+    qr: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4"/>',
+    printer: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+    link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+    clip: '<path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/>',
+    box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+    lang: '<path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8"/><path d="m13 21 4-9 4 9M14.5 18h5"/>',
+    chart: '<path d="M3 3v18h18"/><path d="M8 17V11M13 17V7M18 17v-4"/>',
     copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>'
   };
   const BRAND = {
@@ -472,7 +654,7 @@
     instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/>',
     youtube: '<path fill="currentColor" stroke="none" d="M22 8.2a3 3 0 0 0-2.1-2.1C18 5.6 12 5.6 12 5.6s-6 0-7.9.5A3 3 0 0 0 2 8.2 31 31 0 0 0 1.6 12 31 31 0 0 0 2 15.8a3 3 0 0 0 2.1 2.1c1.9.5 7.9.5 7.9.5s6 0 7.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .4-3.8 31 31 0 0 0-.4-3.8zM10 15.2V8.8l5.2 3.2z"/>',
     'x (twitter)': '<path fill="currentColor" stroke="none" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/>',
-    whatsapp: '<path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2.4-1.8-2.8-2.8l.8-1-1-2z" fill="currentColor"/>',
+    whatsapp: '<path fill="currentColor" stroke="none" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 1.8a8.2 8.2 0 1 1-4.2 15.3l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 0 1 12 3.8zm-3.3 4.3c-.2 0-.5 0-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4 1 2.9.8 3.4.7.5 0 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4l-.5-.3-1.8-.9c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2.1-1.3a8 8 0 0 1-1.5-1.9c-.1-.2 0-.4.1-.5l.4-.5.3-.4v-.5l-.8-2c-.2-.5-.4-.5-.6-.5h-.5z"/>',
     tiktok: '<path fill="currentColor" stroke="none" d="M16.5 3c.3 2.2 1.6 3.6 3.8 3.8v3.1a7 7 0 0 1-3.8-1.2v6.2A5.9 5.9 0 1 1 10.6 9v3.2a2.8 2.8 0 1 0 2.8 2.8V3z"/>',
     github: '<path fill="currentColor" stroke="none" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 3 .8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/>'
   };
@@ -531,7 +713,7 @@
   }
 
   window.Core = {
-    CFG, API, DEMO, STATUS, SECTIONS, PERSONAL_FIELDS, SETTINGS_FIELDS, NAV,
+    CFG, API, DEMO, STATUS, SECTIONS, PERSONAL_FIELDS, SETTINGS_FIELDS, NAV, DEFAULT_MENUS, MENU_ICONS, resolveMenus, I18N,
     apiGetPublic, apiPost, demoPublic,
     esc, driveId, imgUrl, imgFallback, fileUrl, list, lines, parseDate, fmtDate, sortRows, byDateDesc, md, plain,
     youtubeEmbed, icon, socialIcon, socialHref, applyTheme, compressImage, readFile, kvToObj, pub

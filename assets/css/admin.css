@@ -126,3 +126,20 @@ body.admin { font-family: "Hind Siliguri", var(--font); }
 .help li { margin-bottom: 6px; }
 .help code { background: var(--surface-2); padding: 2px 6px; border-radius: 6px; font-size: 13.5px; word-break: break-all; }
 .save-fab { position: fixed; right: 18px; bottom: 18px; z-index: 35; }
+
+/* v2 */
+.fsec { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 6px; }
+.fsec h4, .kv-sec { margin: 0; color: var(--gold); font-size: 15px; letter-spacing: .02em; }
+.kv-sec { padding: 22px 0 4px; border-top: 1px solid var(--border); margin-top: 8px; }
+.kv-sec:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+.status.prot { background: rgba(var(--gold-rgb), .16); color: var(--gold); display: inline-flex; gap: 4px; align-items: center; }
+.icon-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.icon-pick button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); display: grid; place-items: center; color: var(--text); }
+.icon-pick button.on { border-color: var(--gold); background: var(--gold-soft); color: var(--gold); }
+.visits .kpi { cursor: default; }
+.kpi.spark { grid-column: span 2; }
+.sp-bars { display: flex; align-items: flex-end; gap: 4px; height: 46px; }
+.sp-bars i { flex: 1; background: linear-gradient(var(--gold), rgba(var(--gold-rgb), .3)); border-radius: 3px 3px 0 0; min-height: 3px; }
+@media (max-width: 560px) { .kpi.spark { grid-column: 1 / -1; } }
+.atts { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 12px; }
+.ed-foot .sp { flex: 1; }

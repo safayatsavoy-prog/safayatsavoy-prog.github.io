@@ -98,3 +98,11 @@ apps-script/Code.gs   ← Google Sheet-এর ব্যাকএন্ড কো
 - Google Apps Script: দিনে হাজার হাজার ভিজিট সামলাতে পারে; প্রতি আপলোড সর্বোচ্চ ~40MB। বড় ভিডিও YouTube বা Drive-এ রেখে লিংক দিন।
 - ছবির জায়গা আপনার Google Drive-এর ফ্রি ১৫GB-এর মধ্যে।
 - GitHub Pages: ১GB সাইট, মাসে ১০০GB ব্যান্ডউইথ (এই সাইট ১MB-এরও কম)।
+
+---
+
+## v2 আপডেট (নতুন ফিচার)
+
+মেনু নিজে যোগ/বদল, My Apps (মোবাইল স্ক্রিনের মতো), My Websites (ল্যাপটপ ফ্রেম), কোম্পানির Details পাতা (প্রোডাক্ট, প্রাইস লিস্ট, অফার, কাজের মুহূর্ত), Achievements টাইমলাইন, Videos, Testimonials, প্রিন্টযোগ্য CV, QR কোড, প্রোফাইল শেয়ার, বাংলা/English, ঘোষণা বার, ছবির স্লাইডশো, WhatsApp বাটন, ফুটারে তারিখ-সময়, মেসেজে ছবি/PDF, নতুন মেসেজে ইমেইল, ভিজিটর গণনা, ব্লগ লাইক, Protected আইটেম (Access Password), সাপ্তাহিক স্বয়ংক্রিয় Backup, অ্যাপের মতো ইনস্টল (PWA), SEO (sitemap/robots)।
+
+**Apps Script আপডেট (একবার):** Master Sheet → Extensions → Apps Script → পুরো কোড মুছে নতুন `apps-script/Code.gs` পেস্ট → Save → `setup` Run → অনুমতি দিন → Deploy → Manage deployments → ✏️ → Version: New version → Deploy। লিংক একই থাকবে, পাসওয়ার্ডও আগেরটাই।

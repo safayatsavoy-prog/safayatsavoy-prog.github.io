@@ -84,11 +84,13 @@
   /* ───────── Layout ───────── */
   const MENU = [
     ['Overview', [['dashboard', 'Dashboard', 'grid']]],
-    ['Content', [['personal', 'Personal Info', 'user'], ['sec/education', 'Education', 'grad'], ['sec/experience', 'Experience', 'briefcase'],
-      ['sec/training', 'Training & Skills', 'award'], ['sec/career', 'Career & Job', 'rocket'], ['sec/blog', 'Blog & Writing', 'pen'],
-      ['sec/gallery', 'Gallery', 'image'], ['sec/travel', 'Travel & Memories', 'plane']]],
+    ['Content', [['personal', 'Personal Info', 'user'], ['sec/education', 'Education', 'grad'], ['sec/experience', 'Experience & Companies', 'briefcase'],
+      ['sec/products', 'Company Products', 'box'], ['sec/training', 'Training & Skills', 'award'], ['sec/career', 'Career & Achievements', 'rocket'],
+      ['sec/blog', 'Blog & Writing', 'pen'], ['sec/gallery', 'Gallery', 'image'], ['sec/videos', 'Videos', 'video'], ['sec/travel', 'Travel & Memories', 'plane'],
+      ['sec/testimonials', 'Testimonials', 'quote']]],
     ['Activities', [['sec/professional', 'Professional', 'users'], ['sec/market', 'Market', 'store'], ['sec/sales', 'Sales', 'trend']]],
-    ['Website', [['sec/social', 'Social Links', 'globe'], ['settings', 'Design & Settings', 'settings'], ['messages', 'Messages', 'inbox']]],
+    ['My Work', [['sec/apps', 'My Apps', 'apps'], ['sec/websites', 'My Websites', 'monitor']]],
+    ['Website', [['menus', 'Menus', 'menu'], ['sec/social', 'Social Links', 'globe'], ['settings', 'Design & Settings', 'settings'], ['messages', 'Messages', 'inbox']]],
     ['Tools', [['backup', 'Backup', 'db'], ['password', 'Password', 'shield'], ['help', 'Help / গাইড', 'help']]]
   ];
   const unread = () => (DATA.messages || []).filter(m => String(m.Read).toLowerCase() !== 'yes').length;
@@ -125,7 +127,7 @@
     const view = $('#view');
     view.innerHTML = C.DEMO ? '<div class="demo-note">' + icon('help') + ' <b>Demo mode:</b> পরিবর্তনগুলো শুধু এই ব্রাউজারে থাকছে। আসল Google Sheet-এ যুক্ত করতে <a href="#help" style="color:var(--gold)">Help</a> দেখুন।</div>' : '';
     const holder = document.createElement('div'); view.appendChild(holder);
-    const fn = { dashboard, personal, settings, messages, backup, password, help }[v];
+    const fn = { dashboard, personal, settings, messages, backup, password, help, menus: menusView }[v];
     if (v === 'sec' && SECTIONS[k]) sectionView(k, holder);
     else if (fn) fn(holder);
     else dashboard(holder);
@@ -144,15 +146,26 @@
       return '<a class="card kpi" href="#sec/' + k + '">' + icon(SECTIONS[k].icon) + '<b>' + pub + '<small style="font-size:14px;color:var(--muted);font-weight:500"> / ' + rows.length + '</small></b><span>' + esc(SECTIONS[k].title) + '</span></a>';
     }).join('');
     const drafts = Object.keys(SECTIONS).reduce((n, k) => n + (DATA[k] || []).filter(r => !C.pub(r)).length, 0);
-    el.innerHTML = '<h2 style="margin-bottom:4px">স্বাগতম, ' + esc((P['Full Name'] || '').split(' ').slice(-1)[0] || '') + ' 👋</h2><p style="color:var(--muted)">এখান থেকে আপনার ওয়েবসাইটের সব তথ্য, ছবি, লেখা ও ডিজাইন নিয়ন্ত্রণ করতে পারবেন।</p>' +
+    const v = DATA.visits || {}, days = v.days || {};
+    const dk = (n) => { const d = new Date(Date.now() - n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    let week = 0, month = 0; for (let i = 0; i < 30; i++) { const c = days[dk(i)] || 0; month += c; if (i < 7) week += c; }
+    const spark = Array.from({ length: 14 }, (_, i) => days[dk(13 - i)] || 0), mx = Math.max(1, ...spark);
+    const visitsHtml = '<div class="h-row" style="margin-top:4px"><h3>' + icon('chart') + ' ভিজিটর</h3></div><div class="kpis visits">' +
+      [['আজ', days[dk(0)] || 0], ['৭ দিনে', week], ['৩০ দিনে', month], ['মোট', v.total || 0]].map(x => '<div class="card kpi"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>').join('') +
+      '<div class="card kpi spark"><div class="sp-bars">' + spark.map(n => '<i style="height:' + Math.max(4, n / mx * 100) + '%" title="' + n + '"></i>').join('') + '</div><span>শেষ ১৪ দিন</span></div></div>';
+    const oldBackend = !C.DEMO && DATA.backendVersion !== 2;
+    el.innerHTML = (oldBackend ? '<div class="demo-note" style="border-color:#ff5c7a">' + icon('help') + ' <b>Apps Script আপডেট করা বাকি।</b> নতুন অংশগুলো (Menus, My Apps, Videos, Products, Testimonials, ভিজিটর গণনা, ইমেইল নোটিফিকেশন) সেভ করতে Code.gs আপডেট করুন। <a href="#help" style="color:var(--gold)">কীভাবে →</a></div>' : '') +
+      '<h2 style="margin-bottom:4px">স্বাগতম, ' + esc((P['Full Name'] || '').split(' ').slice(-1)[0] || '') + ' 👋</h2><p style="color:var(--muted)">এখান থেকে আপনার ওয়েবসাইটের সব তথ্য, ছবি, লেখা ও ডিজাইন নিয়ন্ত্রণ করতে পারবেন।</p>' +
       '<div class="quick-actions">' +
       '<a class="btn btn-gold btn-sm" href="#sec/blog" data-new="blog">' + icon('plus') + ' নতুন ব্লগ</a>' +
       '<a class="btn btn-line btn-sm" href="#sec/gallery" data-bulk="1">' + icon('upload') + ' ছবি আপলোড</a>' +
       '<a class="btn btn-line btn-sm" href="#sec/professional" data-new="professional">' + icon('plus') + ' নতুন কার্যক্রম</a>' +
+      '<a class="btn btn-line btn-sm" href="#sec/apps" data-new="apps">' + icon('apps') + ' নতুন অ্যাপ</a>' +
+      '<a class="btn btn-line btn-sm" href="#menus">' + icon('menu') + ' মেনু</a>' +
       '<a class="btn btn-line btn-sm" href="#personal">' + icon('user') + ' প্রোফাইল এডিট</a></div>' +
       (unread() ? '<a class="card card-pad" href="#messages" style="display:flex;gap:12px;align-items:center;margin-bottom:18px;border-color:rgba(var(--gold-rgb),.5)">' + icon('inbox') + '<b>' + unread() + ' টি নতুন মেসেজ</b> এসেছে <span class="link-more" style="margin-left:auto">দেখুন ' + icon('arrow') + '</span></a>' : '') +
       (drafts ? '<p style="color:var(--muted)">' + icon('eyeoff') + ' ' + drafts + ' টি আইটেম Draft অবস্থায় আছে (ওয়েবসাইটে দেখা যাচ্ছে না)।</p>' : '') +
-      '<div class="h-row"><h3>কনটেন্ট (Published / মোট)</h3></div><div class="kpis">' + kpi + '</div>' +
+      visitsHtml + '<div class="h-row" style="margin-top:26px"><h3>কনটেন্ট (Published / মোট)</h3></div><div class="kpis">' + kpi + '</div>' +
       '<div class="h-row" style="margin-top:28px"><h3>আপনার নিজের ফাইল ও ডেটা</h3></div><div class="grid g3">' +
       linkCard('index.html', 'eye', 'Live Website', 'ভিজিটররা যা দেখে') +
       linkCard(DATA.sheetUrl || C.CFG.SHEET_URL, 'db', 'Master Google Sheet', 'সব তথ্যের মূল ডেটাবেস') +
@@ -191,7 +204,7 @@
       $('#rows').innerHTML = rows.length ? rows.map(r => {
         const sub = [r[s.subField], r[s.dateField] ? fmtDate(r[s.dateField]) : ''].filter(Boolean).join(' · ');
         return '<div class="card row" data-id="' + esc(r.ID) + '"><div class="th">' + rowThumb(k, r) + '</div><div class="tx"><b>' + esc(rowTitle(k, r)) + '</b><small>' + esc(sub) + '</small></div>' +
-          '<span class="status ' + (C.pub(r) ? 'pub' : 'draft') + '">' + (C.pub(r) ? 'Published' : 'Draft') + '</span>' +
+          (String(r.Status).toLowerCase() === 'protected' ? '<span class="status prot">' + icon('lock') + ' Protected</span>' : '<span class="status ' + (C.pub(r) ? 'pub' : 'draft') + '">' + (C.pub(r) ? 'Published' : 'Draft') + '</span>') +
           '<div class="acts"><button class="abtn" data-a="toggle" title="' + (C.pub(r) ? 'Unpublish (লুকান)' : 'Publish (দেখান)') + '">' + icon(C.pub(r) ? 'eyeoff' : 'eye') + '</button>' +
           '<button class="abtn" data-a="edit" title="Edit">' + icon('edit') + '</button><button class="abtn danger" data-a="del" title="Delete">' + icon('trash') + '</button></div></div>';
       }).join('') : '<div class="empty card">' + icon(s.icon) + '<h3>কিছু নেই</h3><p>“নতুন যোগ করুন” বাটনে চাপ দিয়ে শুরু করুন।</p></div>';
@@ -221,6 +234,11 @@
   /* ───────── Field components ───────── */
   function today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function fieldEl(f, value, ctx) {
+    if (f.section) { const h = document.createElement('div'); h.className = 'field fsec'; h.innerHTML = '<h4>' + esc(f.section) + '</h4>'; return { el: h, get: () => '', f }; }
+    if (f.type === 'company') {
+      const names = [...new Set((DATA.experience || []).map(e => String(e.Company || '').trim()).filter(Boolean))];
+      f = Object.assign({}, f, { type: 'select', options: names, hint: names.length ? '' : 'আগে Experience-এ কোম্পানি যোগ করুন।' });
+    }
     const wrap = document.createElement('div');
     wrap.className = 'field' + (f.half ? ' half' : '');
     const lab = '<label>' + esc(f.label) + (f.req ? ' <span class="req">*</span>' : '') + '</label>';
@@ -359,6 +377,7 @@
       wrap.innerHTML = lab + '<input type="' + (it === 'number' ? 'number' : it) + '" value="' + esc(dv) + '"' + (t === 'number' ? ' min="0" max="100"' : '') + '>' + (t === 'month' ? '<span class="hint">মাস ও বছর</span>' : '');
       const inp = $('input', wrap); get = () => inp.value.trim();
     }
+    if (f.hint) { const h = document.createElement('span'); h.className = 'hint'; h.textContent = f.hint; wrap.appendChild(h); }
     return { el: wrap, get, f };
   }
 
@@ -385,13 +404,16 @@
     const m = openModal('<div class="modal-box"><div class="ed-head"><h3>' + (isNew ? 'নতুন: ' : 'এডিট: ') + esc(s.title) + '</h3><button class="icon-btn" data-close style="background:var(--surface-2);color:var(--text)">' + icon('x') + '</button></div>' +
       '<div class="modal-body"><div class="fgrid" id="fg"></div>' +
       '<div class="fgrid" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">' +
-      '<div class="field half"><label class="toggle"><input type="checkbox" id="pubCb"' + (isNew || C.pub(row) ? ' checked' : '') + '><span class="sw"></span><b>Publish — ওয়েবসাইটে দেখাবে</b></label></div>' +
+      '<div class="field half"><label>কে দেখতে পারবে</label><select id="stSel"><option value="Published">✅ Published — সবাই দেখবে</option><option value="Draft">🙈 Draft — লুকানো</option><option value="Protected">🔒 Protected — শুধু Access Password জানলে</option></select></div>' +
       '<div class="field half"><label>ক্রম (Order) — ছোট সংখ্যা আগে দেখাবে</label><input type="number" id="ordIn" value="' + esc(row.Order || '') + '" placeholder="খালি = তারিখ অনুযায়ী"></div></div></div>' +
       '<div class="ed-foot">' + (!isNew ? '<button class="btn btn-line btn-sm" data-del style="color:#ff5c7a">' + icon('trash') + ' Delete</button>' : '') +
       '<span class="sp"></span><button class="btn btn-line btn-sm" data-close>বাতিল</button><button class="btn btn-gold btn-sm" data-save>' + icon('save') + ' সেভ করুন</button></div></div>');
     const ctx = { folder: s.folder, row, extra: {} };
+    $('#stSel').value = isNew ? 'Published' : (['Published', 'Draft', 'Protected'].find(x => x.toLowerCase() === String(row.Status || '').toLowerCase()) || 'Draft');
     const comps = s.fields.map(f => fieldEl(f, row[f.k], ctx));
     comps.forEach(c => $('#fg').appendChild(c.el));
+    const comps2 = comps.filter(c => c.f.k);
+    comps.length = 0; comps2.forEach(c => comps.push(c));
     m.onclick = async (e) => {
       if (e.target === m || e.target.closest('[data-close]')) { if (await ask('সেভ না করে বন্ধ করবেন?')) closeModal(); return; }
       if (e.target.closest('[data-del]')) {
@@ -408,7 +430,7 @@
           out[c.f.k] = val;
         }
         Object.keys(ctx.extra).forEach(key => { out[key] = ctx.extra[key](); });
-        out.Status = $('#pubCb').checked ? 'Published' : 'Draft';
+        out.Status = $('#stSel').value;
         out.Order = $('#ordIn').value;
         const res = await busy(sb, () => api({ action: 'saveRow', tab: k, row: out }));
         DATA[k] = DATA[k] || [];
@@ -444,6 +466,82 @@
     });
   }
 
+  /* ───────── Menus ───────── */
+  function menusView(el) {
+    setTitle('Menus');
+    const draw = () => {
+      const ms = C.resolveMenus(DATA.menus || [], true);
+      el.innerHTML = '<p style="color:var(--muted)">ওয়েবসাইটের উপরের মেনু। নাম (ইংরেজি ও বাংলা), আইকন, ক্রম বদলাতে ✏️ চাপুন; 👁 দিয়ে দেখান/লুকান। নতুন পাতা বা বাইরের লিংকও যোগ করতে পারবেন। মেনুর ভেতরে কিছু না থাকলেও মেনু দেখাবে।</p>' +
+        '<div class="h-row"><h3>' + icon('menu') + ' সব মেনু</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-gold btn-sm" data-add="page">' + icon('plus') + ' নতুন পাতা</button><button class="btn btn-line btn-sm" data-add="link">' + icon('link') + ' নতুন লিংক</button></div></div>' +
+        '<div class="rows">' + ms.map((m, i) => '<div class="card row" data-key="' + esc(m.key) + '"><div class="th">' + icon(m.icon) + '</div><div class="tx"><b>' + esc(m.label) + ' <span style="color:var(--muted);font-weight:400">/ ' + esc(m.bn) + '</span></b><small>' +
+          (m.type === 'builtin' ? 'মূল মেনু' : m.type === 'page' ? 'নিজের পাতা' : 'লিংক: ' + esc(m.url || '')) + ' · ক্রম ' + (isNaN(m.order) ? '-' : m.order) + '</small></div>' +
+          '<span class="status ' + (m.visible ? 'pub' : 'draft') + '">' + (m.visible ? 'দেখাচ্ছে' : 'লুকানো') + '</span><div class="acts">' +
+          '<button class="abtn" data-a="up" title="উপরে">' + icon('up') + '</button><button class="abtn" data-a="down" title="নিচে">' + icon('down') + '</button>' +
+          (m.key !== 'home' ? '<button class="abtn" data-a="toggle" title="দেখান/লুকান">' + icon(m.visible ? 'eyeoff' : 'eye') + '</button>' : '') +
+          '<button class="abtn" data-a="edit" title="Edit">' + icon('edit') + '</button>' + (m.type !== 'builtin' ? '<button class="abtn danger" data-a="del">' + icon('trash') + '</button>' : '') + '</div></div>').join('') + '</div>';
+    };
+    const saveMenu = async (m, patch, btn) => {
+      const base = m.row ? { ID: m.row.ID } : { Key: m.key, Type: 'builtin', Label: m.label, 'Label BN': m.bn, Icon: m.icon, Order: String(m.order), Status: m.visible ? 'Published' : 'Draft' };
+      const res = await busy(btn, () => api({ action: 'saveRow', tab: 'menus', row: Object.assign(base, patch) }));
+      DATA.menus = DATA.menus || [];
+      const i = DATA.menus.findIndex(x => x.ID === res.row.ID);
+      if (i > -1) DATA.menus[i] = res.row; else DATA.menus.push(res.row);
+    };
+    const editMenu = (m, type) => {
+      const isNew = !m;
+      m = m || { type, label: '', bn: '', icon: type === 'link' ? 'link' : 'star', order: 999, visible: true, content: '', url: '', image: '' };
+      const mm = openModal('<div class="modal-box"><div class="ed-head"><h3>' + (isNew ? 'নতুন ' + (type === 'link' ? 'লিংক' : 'পাতা') : 'মেনু এডিট') + '</h3><button class="icon-btn" data-close style="background:var(--surface-2);color:var(--text)">' + icon('x') + '</button></div>' +
+        '<div class="modal-body"><div class="fgrid">' +
+        '<div class="field half"><label>নাম (English)</label><input type="text" id="mL" value="' + esc(m.label) + '"></div>' +
+        '<div class="field half"><label>নাম (বাংলা)</label><input type="text" id="mB" value="' + esc(m.bn) + '"></div>' +
+        '<div class="field half"><label>ক্রম (ছোট সংখ্যা আগে)</label><input type="number" id="mO" value="' + (isNaN(m.order) ? '' : m.order) + '"></div>' +
+        '<div class="field half"><label>দেখাবে</label><select id="mV"><option value="Published">হ্যাঁ</option><option value="Draft">না (লুকানো)</option></select></div>' +
+        '<div class="field"><label>আইকন</label><div class="icon-pick" id="mI">' + C.MENU_ICONS.map(ic => '<button type="button" data-ic="' + ic + '" class="' + (ic === m.icon ? 'on' : '') + '">' + icon(ic) + '</button>').join('') + '</div></div>' +
+        (m.type === 'link' ? '<div class="field"><label>লিংক (https://...)</label><input type="text" id="mU" value="' + esc(m.url || '') + '"></div>' : '') +
+        '<div id="mExtra"></div></div></div>' +
+        '<div class="ed-foot"><span class="sp"></span><button class="btn btn-line btn-sm" data-close>বাতিল</button><button class="btn btn-gold btn-sm" data-save>' + icon('save') + ' সেভ</button></div></div>');
+      $('#mV').value = m.visible ? 'Published' : 'Draft';
+      if (m.key === 'home') $('#mV').disabled = true;
+      let ic = m.icon;
+      $('#mI').onclick = (e) => { const b = e.target.closest('[data-ic]'); if (!b) return; ic = b.dataset.ic; $$('#mI button').forEach(x => x.classList.toggle('on', x === b)); };
+      let cImg, cTxt;
+      if (m.type === 'page') {
+        const ctx = { folder: 'assets', row: {}, extra: {} };
+        cImg = fieldEl({ k: 'Image', label: 'কভার ছবি (ঐচ্ছিক)', type: 'image' }, m.image || '', ctx);
+        cTxt = fieldEl({ k: 'Content', label: 'পাতার লেখা', type: 'richtext' }, m.content || '', ctx);
+        $('#mExtra').appendChild(cImg.el); $('#mExtra').appendChild(cTxt.el);
+      }
+      mm.onclick = async (e) => {
+        if (e.target === mm || e.target.closest('[data-close]')) return closeModal();
+        const sb = e.target.closest('[data-save]'); if (!sb) return;
+        const patch = { Label: $('#mL').value.trim(), 'Label BN': $('#mB').value.trim(), Order: $('#mO').value, Icon: ic, Status: m.key === 'home' ? 'Published' : $('#mV').value };
+        if (!patch.Label) return toast('নাম দিন');
+        if (m.type === 'link') { patch.URL = $('#mU').value.trim(); if (!/^https?:\/\//.test(patch.URL)) return toast('সঠিক লিংক দিন (https://...)'); }
+        if (m.type === 'page') { patch.Image = cImg.get(); patch.Content = cTxt.get(); }
+        if (isNew) { patch.Type = type; patch.Key = ''; await busy(sb, async () => { const res = await api({ action: 'saveRow', tab: 'menus', row: patch }); (DATA.menus = DATA.menus || []).push(res.row); }); }
+        else await saveMenu(m, patch, sb);
+        closeModal(); toast('মেনু সেভ হয়েছে ✓'); draw();
+      };
+    };
+    draw();
+    el.addEventListener('click', async (e) => {
+      const add = e.target.closest('[data-add]'); if (add) return editMenu(null, add.dataset.add);
+      const b = e.target.closest('button[data-a]'); if (!b) return;
+      const ms = C.resolveMenus(DATA.menus || [], true);
+      const idx = ms.findIndex(x => x.key === b.closest('[data-key]').dataset.key), m = ms[idx];
+      if (b.dataset.a === 'edit') return editMenu(m);
+      if (b.dataset.a === 'toggle') { await saveMenu(m, { Status: m.visible ? 'Draft' : 'Published' }, b); draw(); }
+      if (b.dataset.a === 'del') { if (!(await ask('“' + m.label + '” মুছে ফেলবেন?'))) return; await busy(b, () => api({ action: 'deleteRow', tab: 'menus', id: m.row.ID })); DATA.menus = DATA.menus.filter(x => x.ID !== m.row.ID); draw(); }
+      if (b.dataset.a === 'up' || b.dataset.a === 'down') {
+        const j = b.dataset.a === 'up' ? idx - 1 : idx + 1; if (j < 0 || j >= ms.length) return;
+        // renumber everything 10, 20, 30... with the two swapped
+        const order = ms.slice(); [order[idx], order[j]] = [order[j], order[idx]];
+        await busy(b, async () => { for (let i = 0; i < order.length; i++) { const want = (i + 1) * 10; if (order[i].order !== want) await saveMenu(order[i], { Order: String(want) }); } });
+        draw();
+      }
+    });
+  }
+
   /* ───────── Personal info & Settings (key/value) ───────── */
   function kvView(el, tab, fields, title, intro) {
     setTitle(title);
@@ -457,6 +555,7 @@
       const o = {}; comps.forEach(c => { if (c.f.type === 'color') o[c.f.k] = c.get(); }); C.applyTheme(o);
     } };
     const comps = fields.map(f => {
+      if (f.section) { const h = document.createElement('h4'); h.className = 'kv-sec'; h.textContent = f.section; $('#kvBox').appendChild(h); return null; }
       const r = find(f.k);
       const c = fieldEl(f, r.Value != null ? r.Value : (f.def || ''), ctx);
       const line = document.createElement('div'); line.className = 'kv-row';
@@ -468,7 +567,7 @@
       } else line.style.gridTemplateColumns = '1fr';
       $('#kvBox').appendChild(line);
       return c;
-    });
+    }).filter(Boolean);
     $('#kvSave').addEventListener('click', async (e) => {
       const items = comps.map(c => ({ key: c.f.k, value: c.get(), status: c.pub ? c.pub() : undefined }));
       const res = await busy(e.currentTarget, () => api({ action: 'saveKV', tab, items }));
@@ -494,7 +593,7 @@
           const un = String(m.Read).toLowerCase() !== 'yes';
           return '<div class="card msg' + (un ? ' unread' : '') + '" data-id="' + esc(m.ID) + '"><div class="top"><b style="color:var(--heading)">' + esc(m.Name) + (m.Subject ? ' — ' + esc(m.Subject) : '') + '</b><small style="color:var(--muted)">' + esc(m.Date) + '</small></div>' +
             '<div class="meta-row">' + (m.Email ? '<span>' + icon('mail') + esc(m.Email) + '</span>' : '') + (m.Phone ? '<span>' + icon('phone') + esc(m.Phone) + '</span>' : '') + '</div>' +
-            '<p>' + esc(m.Message) + '</p><div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '<p>' + esc(m.Message) + '</p>' + (m.Attachments ? '<div class="atts">' + String(m.Attachments).split(/\n+/).filter(Boolean).map((u, i) => /^https?:/.test(u) ? '<a class="btn btn-line btn-sm" target="_blank" rel="noopener" href="' + esc(u) + '">' + icon('clip') + ' Attachment ' + (i + 1) + '</a>' : '<span class="pill">' + esc(u) + '</span>').join('') + '</div>' : '') + '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
             (m.Email ? '<a class="btn btn-gold btn-sm" href="mailto:' + esc(m.Email) + '?subject=' + encodeURIComponent('Re: ' + (m.Subject || 'Your message')) + '">' + icon('send') + ' Reply</a>' : '') +
             (un ? '<button class="btn btn-line btn-sm" data-a="read">' + icon('check') + ' পড়া হয়েছে</button>' : '') +
             '<button class="btn btn-line btn-sm" data-a="del">' + icon('trash') + ' মুছুন</button></div></div>';
@@ -539,11 +638,26 @@
       '<div class="field"><label>নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)</label><input type="password" id="np" autocomplete="new-password"></div>' +
       '<div class="field"><label>নতুন পাসওয়ার্ড আবার</label><input type="password" id="np2" autocomplete="new-password"></div></div>' +
       '<p style="margin-top:16px"><button class="btn btn-gold" id="pwBtn">' + icon('save') + ' পরিবর্তন করুন</button></p>' +
-      '<p class="hint" style="color:var(--muted);font-size:13.5px">এটি আপনার Google পাসওয়ার্ড নয় — শুধু এই Admin Panel-এর পাসওয়ার্ড। ভুলে গেলে Help দেখুন।</p></article>';
+      '<p class="hint" style="color:var(--muted);font-size:13.5px">এটি আপনার Google পাসওয়ার্ড নয় — শুধু এই Admin Panel-এর পাসওয়ার্ড। ভুলে গেলে Help দেখুন।</p></article>' +
+      '<article class="card card-pad" style="max-width:520px;margin-top:22px"><div class="card-head"><h3>' + icon('lock') + 'ভিজিটর Access Password</h3></div>' +
+      '<p style="color:var(--muted);font-size:14.5px">যেসব আইটেম “Protected” করবেন (যেমন সার্টিফিকেট বা প্রাইস লিস্ট), সেগুলো শুধু এই পাসওয়ার্ড জানলে দেখা যাবে। চাকরির আবেদনে বা নির্দিষ্ট কাউকে দিতে পারবেন। ' +
+      (DATA.hasAccessPassword ? '<b style="color:#22c55e">এখন একটি Access Password চালু আছে।</b>' : '<b>এখনো কোনো Access Password দেওয়া নেই।</b>') + '</p>' +
+      '<div class="fgrid"><div class="field"><label>নতুন Access Password (কমপক্ষে ৪ অক্ষর)</label><input type="text" id="ap" autocomplete="off"></div></div>' +
+      '<p style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-gold" id="apBtn">' + icon('save') + ' সেভ করুন</button>' + (DATA.hasAccessPassword ? '<button class="btn btn-line" id="apClr">' + icon('trash') + ' বন্ধ করুন</button>' : '') + '</p></article>';
     $('#pwBtn').addEventListener('click', async (e) => {
       if ($('#np').value !== $('#np2').value) return toast('নতুন পাসওয়ার্ড দুটো মিলছে না');
       await busy(e.currentTarget, () => api({ action: 'changePassword', oldPassword: $('#op').value, newPassword: $('#np').value }));
       toast('পাসওয়ার্ড পরিবর্তন হয়েছে ✓'); $$('input', el).forEach(i => i.value = '');
+    });
+    $('#apBtn').addEventListener('click', async (e) => {
+      const v = $('#ap').value.trim(); if (v.length < 4) return toast('কমপক্ষে ৪ অক্ষর দিন');
+      await busy(e.currentTarget, () => api({ action: 'setAccessPassword', newPassword: v }));
+      DATA.hasAccessPassword = true; toast('Access Password সেভ হয়েছে ✓'); password(el);
+    });
+    if ($('#apClr')) $('#apClr').addEventListener('click', async (e) => {
+      if (!(await ask('Access Password বন্ধ করবেন? Protected আইটেম কেউ দেখতে পারবে না।'))) return;
+      await busy(e.currentTarget, () => api({ action: 'setAccessPassword', newPassword: '' }));
+      DATA.hasAccessPassword = false; toast('বন্ধ করা হয়েছে'); password(el);
     });
   }
 
@@ -553,14 +667,19 @@
     el.innerHTML = '<article class="card card-pad help prose">' +
       '<p>এই প্যানেল থেকে ওয়েবসাইটের সব কিছু নিয়ন্ত্রণ করা যায়। এখানে যা সেভ করবেন তা আপনার Google Sheet ও Drive-এ জমা হয় এবং ওয়েবসাইটে কয়েক সেকেন্ডের মধ্যে দেখায় (পেজ রিফ্রেশ করুন)।</p>' +
       (C.DEMO ? '<div class="demo-note"><b>এখন Demo mode চলছে।</b> আসল ডেটার সাথে যুক্ত করতে নিচের “প্রথমবার সেটআপ” অংশটি একবার করুন।</div>' : '') +
-      '<h3>' + icon('settings') + 'প্রথমবার সেটআপ (একবারই করতে হবে)</h3><ol>' +
+      '<h3>' + icon('refresh') + 'Apps Script আপডেট (নতুন ফিচারের জন্য একবার)</h3><ol>' +
       '<li>কম্পিউটারে <a target="_blank" rel="noopener" href="' + esc(C.CFG.SHEET_URL) + '">Master Sheet</a> খুলুন → <b>Extensions → Apps Script</b>।</li>' +
-      '<li>সেখানে যা লেখা আছে মুছে, ZIP-এর <code>apps-script/Code.gs</code> ফাইলের পুরো লেখা পেস্ট করুন।</li>' +
-      '<li>উপরে <code>FIRST_PASSWORD</code>-এর জায়গায় নিজের পাসওয়ার্ড লিখুন → Save (💾)।</li>' +
-      '<li>উপরের তালিকা থেকে <b>setup</b> বেছে ▶ <b>Run</b> চাপুন → আপনার Google অ্যাকাউন্ট দিয়ে অনুমতি দিন (Advanced → Go to … → Allow)।</li>' +
-      '<li><b>Deploy → New deployment</b> → টাইপ <b>Web app</b> → Execute as: <b>Me</b>, Who has access: <b>Anyone</b> → Deploy। যে <b>Web app URL</b> পাবেন সেটি কপি করুন।</li>' +
-      '<li>ওয়েবসাইটের <code>config.js</code> ফাইলে <code>API_URL: ""</code>-এর ভেতরে URL-টি বসান।</li>' +
-      '<li>GitHub-এ ফাইলগুলো আপলোড করুন (README দেখুন) — ওয়েবসাইট লাইভ।</li></ol>' +
+      '<li>Code.gs-এর সব লেখা মুছে <a target="_blank" rel="noopener" href="https://github.com/safayatsavoy-prog/safayatsavoy-prog.github.io/blob/main/apps-script/Code.gs">নতুন Code.gs</a> পুরোটা কপি করে পেস্ট করুন → Save (Ctrl+S)। আপনার পুরনো পাসওয়ার্ডই থাকবে, <code>CHANGE-ME-123</code> বদলানোর দরকার নেই।</li>' +
+      '<li>উপরে <b>setup</b> বেছে <b>▶ Run</b> → নতুন অনুমতি (ইমেইল পাঠানো ও সাপ্তাহিক Backup) দিন: Advanced → Go to … → Allow।</li>' +
+      '<li><b>Deploy → Manage deployments</b> → ✏️ (Edit) → Version: <b>New version</b> → <b>Deploy</b>। লিংক একই থাকবে, ওয়েবসাইটে কিছু বদলাতে হবে না।</li></ol>' +
+      '<h3>' + icon('menu') + 'মেনু যোগ / বদল</h3><ul><li><b>Menus</b>-এ গিয়ে যেকোনো মেনুর নাম (ইংরেজি ও বাংলা), আইকন বদলান, ↑↓ দিয়ে ক্রম ঠিক করুন, 👁 দিয়ে লুকান।</li><li><b>নতুন পাতা</b> চাপলে নিজের লেখা ও ছবিসহ একটা নতুন মেনু-পাতা তৈরি হবে। <b>নতুন লিংক</b> দিয়ে বাইরের কোনো সাইটের মেনু দিতে পারবেন।</li><li>মেনুর ভেতরে কিছু না থাকলেও মেনু দেখাবে (“শীঘ্রই আসছে” লেখা থাকবে)।</li></ul>' +
+      '<h3>' + icon('apps') + 'অ্যাপ ও ওয়েবসাইট</h3><ul><li><b>My Apps → নতুন যোগ করুন</b>: নাম, লিংক, লোগো (চৌকো ছবি), ক্যাটাগরি দিন। লোগো না দিলে রঙিন অক্ষরের আইকন দেখাবে।</li><li>ওয়েবসাইটে এগুলো মোবাইল ফোনের স্ক্রিনের মতো দেখায়, আর হোম পেজে চলমান সারিতে ঘোরে।</li><li><b>My Websites</b>-এ প্রিভিউ ছবি (স্ক্রিনশট) দিলে ল্যাপটপের ফ্রেমে দেখাবে।</li></ul>' +
+      '<h3>' + icon('building') + 'কোম্পানির Details পাতা</h3><ul><li><b>Experience & Companies</b>-এ প্রতিটি চাকরির ভেতরে কোম্পানির পরিচিতি, ওয়েবসাইট, কভার ছবি, অফার ও প্রাইস লিস্ট দিন।</li><li>প্রোডাক্ট যোগ করুন <b>Company Products</b> থেকে, কোম্পানি বেছে দিয়ে।</li><li>মার্কেট ভিজিট/সেলস/ভিডিও যোগ করার সময় “কোন কোম্পানির কাজ” বেছে দিলে সেটা Activities পাতায় আর কোম্পানির পাতায় দুই জায়গাতেই দেখাবে।</li><li>প্রাইস লিস্ট: Public / Protected (Access Password লাগবে) / Hidden।</li></ul>' +
+      '<h3>' + icon('lock') + 'Protected (গোপন) আইটেম</h3><ul><li>যেকোনো আইটেম এডিট করে “কে দেখতে পারবে” → <b>Protected</b> দিন।</li><li><b>Password</b> পাতায় একটা ভিজিটর Access Password সেট করুন। যাকে দেখাতে চান, শুধু তাকে এটা দিন।</li></ul>' +
+      '<h3>' + icon('bell') + 'ঘোষণা, ছবির স্লাইড, ভাষা</h3><ul><li><b>Design & Settings → ঘোষণা</b>: উপরে একটা নোটিশ লাইন দেখাতে পারবেন।</li><li><b>হোম পেজ</b> অংশে আপনার আরও ছবি দিলে হোম পেজের ফ্রেমে একটার পর একটা বদলাবে; ব্যাকগ্রাউন্ড ছবিও দিতে পারবেন।</li><li>ভিজিটর উপরের “বাং / EN” বাটনে ভাষা বদলাতে পারে। শুরুর ভাষা ঠিক করুন Settings-এ।</li></ul>' +
+      '<h3>' + icon('quote') + 'Testimonials</h3><ul><li>বস, সহকর্মী বা ডিলাররা আপনার সম্পর্কে যা বলেছেন, তাঁদের অনুমতি নিয়ে হুবহু লিখুন। বানানো মতামত দেবেন না।</li></ul>' +
+      '<h3>' + icon('inbox') + 'মেসেজ ও ইমেইল</h3><ul><li>কেউ Contact ফর্মে মেসেজ (ছবি/PDF সহ) পাঠালে সেটা <b>Messages</b>-এ আসবে আর আপনার Gmail-এ ইমেইল যাবে। ফাইলগুলো Drive-এ Private থাকে।</li></ul>' +
+      '<h3>' + icon('qr') + 'QR কোড ও শেয়ার</h3><ul><li>Contact পাতায় আপনার ওয়েবসাইটের QR কোড আছে, PNG ডাউনলোড করে ভিজিটিং কার্ডে ছাপতে পারবেন।</li><li>ওয়েবসাইটের CV মেনুতে একটা সুন্দর CV পাতা তৈরি হয়, “Print / Save as PDF” দিয়ে PDF বানাতে পারবেন।</li><li>ফোনে ওয়েবসাইট খুলে ব্রাউজারের ⋮ → “Add to Home screen” দিলে অ্যাপের মতো ইনস্টল হবে।</li></ul>' +
       '<h3>' + icon('image') + 'নতুন ছবি আপলোড</h3><ul><li><b>Gallery → একসাথে অনেক ছবি</b> চাপুন, অ্যালবাম দিন, ছবি বাছাই করুন। ছবি স্বয়ংক্রিয়ভাবে ছোট হয়ে Drive-এ যাবে।</li><li>প্রোফাইল ছবি: <b>Personal Info → প্রধান প্রোফাইল ছবি</b>।</li><li>ভ্রমণ/কার্যক্রমের ছবি সেই আইটেম এডিট করে “ছবি যোগ” থেকে দিন।</li></ul>' +
       '<h3>' + icon('pen') + 'নতুন ব্লগ লেখা</h3><ul><li><b>Blog & Writing → নতুন যোগ করুন</b>। শিরোনাম, ক্যাটাগরি, সারাংশ, পুরো লেখা ও কভার ছবি দিন।</li><li>লেখার মাঝে ছবি দিতে টুলবারের “ছবি” বাটন ব্যবহার করুন। “Preview” দিয়ে দেখে নিন।</li><li>অসম্পূর্ণ লেখা Draft রাখুন; শেষ হলে Publish করুন।</li></ul>' +
       '<h3>' + icon('briefcase') + 'নতুন চাকরির অভিজ্ঞতা</h3><ul><li><b>Experience → নতুন যোগ করুন</b>। পদবি, কোম্পানি, যোগদানের মাস, দায়িত্ব ও অর্জন (প্রতিটি নতুন লাইনে) লিখুন।</li><li>বর্তমান চাকরি হলে “বর্তমানে এখানে কাজ করছি” চালু করুন। হোম পেজের “Years Experience” এখান থেকেই হিসাব হয়।</li></ul>' +

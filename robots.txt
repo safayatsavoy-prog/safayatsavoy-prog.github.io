@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Sitemap: https://safayatsavoy-prog.github.io/sitemap.xml
