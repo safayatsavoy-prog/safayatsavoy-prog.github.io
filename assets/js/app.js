@@ -170,9 +170,9 @@
   /* ───────── Header, footer, SEO ───────── */
   function renderChrome() {
     const useClock = yes(S['Header Clock']);
-    $('#brand').innerHTML = (useClock ? '<span class="hclock" id="hclock"><b></b><small></small></span>' : (S['Logo Image'] ? img(S['Logo Image'], 200, 'Logo', 'logo-img') : '<span class="logo-mark">' + initials() + '</span>')) +
+    $('#brand').innerHTML = (useClock ? '<span class="hclock" id="hclock">' + (yes(S['Show Weather']) ? '<span class="wx" id="wx"><span class="wx-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 0 1-.6-8A5.5 5.5 0 0 1 17 8a3.5 3.5 0 0 1 .5 7z"/></svg><i></i><i></i><i></i></span><span class="wx-t" id="wxT">…</span></span>' : '') + '<b></b><small></small></span>' : (S['Logo Image'] ? img(S['Logo Image'], 200, 'Logo', 'logo-img') : '<span class="logo-mark">' + initials() + '</span>')) +
       '<span class="brand-text"><b class="gname">' + esc(P['Full Name'] || 'Md Safayat Hossain') + '</b><small>' + esc(S['Logo Subtitle'] || '') + '</small></span>';
-    tickHeader();
+    tickHeader(); loadWeather();
     const ms = menus();
     const link = (m) => m.type === 'link'
       ? '<a href="' + esc(m.url || '#') + '" target="_blank" rel="noopener">' + icon(m.icon) + '<span>' + esc(mLabel(m)) + '</span></a>'
@@ -266,6 +266,35 @@
     el.classList.toggle('bn', bn);
   }
   setInterval(tickHeader, 1000);
+
+  /* Live weather (free Open-Meteo service, no key) */
+  let WX = null, wxStep = 0;
+  const WX_CODES = [
+    [[0], 'Clear sky', 'পরিষ্কার আকাশ'], [[1, 2], 'Partly cloudy', 'আংশিক মেঘলা'], [[3], 'Cloudy', 'মেঘলা'], [[45, 48], 'Foggy', 'কুয়াশা'],
+    [[51, 53, 55, 56, 57], 'Drizzle', 'গুঁড়ি গুঁড়ি বৃষ্টি'], [[61, 63, 65, 66, 67, 80, 81, 82], 'Rain', 'বৃষ্টি'], [[71, 73, 75, 77, 85, 86], 'Snow', 'তুষার'], [[95, 96, 99], 'Thunderstorm', 'বজ্রঝড়']];
+  async function loadWeather() {
+    if (!$('#wx')) return;
+    try { const c = JSON.parse(store.get('sh_wx', true) || 'null'); if (c && Date.now() - c.t < 15 * 60e3) { WX = c.d; return showWeather(); } } catch (e) {}
+    const lat = parseFloat(S['Weather Latitude']) || 23.59, lon = parseFloat(S['Weather Longitude']) || 90.14;
+    try {
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,relative_humidity_2m,weather_code,apparent_temperature&timezone=auto');
+      const j = await r.json();
+      WX = j.current; store.set('sh_wx', JSON.stringify({ t: Date.now(), d: WX }), true); showWeather();
+    } catch (e) { const el = $('#wx'); if (el) el.style.display = 'none'; }
+  }
+  setInterval(() => { store.set('sh_wx', '', true); loadWeather(); }, 30 * 60e3);
+  function showWeather() {
+    const el = $('#wxT'); if (!el || !WX) return;
+    const bn = LANG === 'bn';
+    const num = (n) => bn ? String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) : String(n);
+    const tC = Math.round(WX.temperature_2m), feel = Math.round(WX.apparent_temperature);
+    const code = (WX_CODES.find(c => c[0].includes(WX.weather_code)) || [0, 'Weather', 'আবহাওয়া']);
+    const hot = feel >= 33 ? (bn ? 'গরম' : 'Hot') : feel <= 18 ? (bn ? 'ঠান্ডা' : 'Cool') : (bn ? 'মনোরম' : 'Pleasant');
+    const items = [num(tC) + '°C · ' + hot, bn ? code[2] : code[1], (bn ? 'আর্দ্রতা ' : 'Humidity ') + num(WX.relative_humidity_2m) + '%', (bn ? 'অনুভূত ' : 'Feels ') + num(feel) + '°C', S['Weather Place'] || 'Dohar'];
+    el.textContent = items[wxStep % items.length];
+    el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
+  }
+  setInterval(() => { wxStep++; showWeather(); }, 3000);
   setInterval(() => { hMode++; const el = $('#hclock'); if (el) { el.classList.add('flip'); setTimeout(() => el.classList.remove('flip'), 500); } tickHeader(); }, 5000);
 
   /* Theme & language */
@@ -371,7 +400,7 @@
       (socialsHtml() ? '<div class="socials">' + socialsHtml() + '</div>' : '') +
       '<div class="hero-actions">' + cvLink() + '<a class="btn btn-ghost" href="#/contact">' + icon('send') + ' ' + esc(t('contactMe')) + '</a>' +
       (!P['CV File'] ? '<a class="btn btn-gold" href="#/about">' + icon('user') + ' ' + esc(t('aboutMe')) + '</a>' : '') + '</div></div>' +
-      '<div class="hero-figure">' + photoTicker() + '<div class="hero-photo"><div class="ring"></div><div class="glow-ring"></div>' +
+      '<div class="hero-figure"><div class="hero-photo"><div class="ring"></div><div class="glow-ring"></div>' +
       (photos.length ? photos.map((p, i) => img(p, 900, P['Full Name'], 'ph-slide' + (i ? '' : ' on'), i ? '' : ' fetchpriority="high"')).join('') : photoOrInitials('', 900)) + '</div></div>' +
       '<div class="hero-side">' + (P['Hero Script Line'] ? '<div class="hero-script">' + esc(P['Hero Script Line']) + '</div>' : '') +
       st.map(s => '<div class="stat shine">' + icon(s.i) + '<div><b data-count="' + s.v + '" data-suf="' + s.s + '">' + s.v + s.s + '</b><span>' + esc(s.l) + '</span></div></div>').join('') +

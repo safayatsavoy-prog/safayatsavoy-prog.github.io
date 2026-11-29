@@ -269,6 +269,10 @@
     { k: 'Welcome Seconds', label: 'কত সেকেন্ড থাকবে', type: 'number' },
     { section: 'লোগো ও রং' },
     { k: 'Header Clock', label: 'উপরে লোগোর জায়গায় তারিখ ও সময় (বাংলা/ইংরেজি, ১২/২৪ ঘণ্টা পালা করে)', type: 'yesno' },
+    { k: 'Show Weather', label: 'ঘড়ির উপরে আবহাওয়া (বৃষ্টির চিহ্নসহ)', type: 'yesno' },
+    { k: 'Weather Place', label: 'আবহাওয়ার জায়গার নাম', half: true },
+    { k: 'Weather Latitude', label: 'Latitude (যেমন 23.59)', half: true },
+    { k: 'Weather Longitude', label: 'Longitude (যেমন 90.14)', half: true },
     { k: 'Logo Text', label: 'লোগোর লেখা' },
     { k: 'Logo Subtitle', label: 'লোগোর নিচের লেখা' },
     { k: 'Logo Image', label: 'লোগো ছবি (ঐচ্ছিক)', type: 'image', folder: 'assets' },
@@ -404,7 +408,7 @@
         ['Show WhatsApp Button', 'Yes'], ['Show Loading Animation', 'Yes'], ['Mouse Glow Effect', 'Yes'], ['Show Notice', 'No'],
         ['Loading Logo Text', 'SH'], ['Loading Subtitle', 'Safayat Hossain'], ['Show Welcome Screen', 'Yes'], ['Welcome Title', 'Welcome to my world!'],
         ['Welcome Message', "Thank you for visiting my website. I'm truly glad you are here — explore my journey, my work and my moments."], ['Welcome Seconds', '6'],
-        ['Header Clock', 'Yes'], ['Show Photo Ticker', 'No'], ['Photo Ticker Text', 'Welcome to my website ✦ Thank you for visiting ✦ আমার ওয়েবসাইটে আপনাকে স্বাগতম'],
+        ['Header Clock', 'Yes'], ['Show Weather', 'Yes'], ['Weather Place', 'Dohar'], ['Weather Latitude', '23.59'], ['Weather Longitude', '90.14'], ['Show Photo Ticker', 'No'], ['Photo Ticker Text', 'Welcome to my website ✦ Thank you for visiting ✦ আমার ওয়েবসাইটে আপনাকে স্বাগতম'],
         ['Home Sections', 'hero,menu,cards,apps,testimonials,activities']
       ].map(([k, v]) => ({ Setting: k, Value: v })),
       education: [

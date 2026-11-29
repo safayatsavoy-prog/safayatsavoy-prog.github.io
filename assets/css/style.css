@@ -748,3 +748,29 @@ i.professional { background: #4f7dff; } i.market { background: var(--gold); } i.
 .wl-time .ic { color: var(--gold); }
 @media (max-width: 480px) { .wl-card { padding: 26px 18px 18px; } .wl-photo { width: 112px; height: 112px; margin-top: -72px; } .wl-time { font-size: 12.5px; padding: 0 12px; } }
 @media (prefers-reduced-motion: reduce) { .wl-confetti, .wl-rays { display: none; } .wl-photo, .wl-photo img, .wl-badge { animation: none; } }
+
+
+/* v3.1: steady name with soft colour change, smaller clock, weather */
+.brand-text b.gname { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: #ffd84d; animation: nameColor 8s ease-in-out infinite; }
+@keyframes nameColor { 0%, 100% { color: #ffd84d; } 33% { color: #ffffff; } 66% { color: #9cc2ff; } }
+.hclock { min-width: 0; padding: 3px 8px; gap: 1px; border-radius: 10px; }
+.hclock b { font-size: 12.5px; }
+.hclock small { font-size: 9.5px; }
+.wx { display: flex; align-items: center; gap: 4px; height: 13px; overflow: hidden; }
+.wx-ic { position: relative; width: 14px; height: 13px; flex: none; }
+.wx-ic svg { position: absolute; left: 0; top: -2px; width: 14px; height: 14px; fill: #cfe0ff; }
+.wx-ic i { position: absolute; top: 9px; width: 1.5px; height: 4px; border-radius: 2px; background: #6fb2ff; animation: drop 1s linear infinite; }
+.wx-ic i:nth-child(2) { left: 3px; } .wx-ic i:nth-child(3) { left: 7px; animation-delay: .35s; } .wx-ic i:nth-child(4) { left: 11px; animation-delay: .7s; }
+@keyframes drop { 0% { transform: translateY(-2px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(6px); opacity: 0; } }
+.wx-t { font-size: 9.5px; font-weight: 600; color: #bfe0ff; white-space: nowrap; }
+.wx-t.swap { animation: wxIn .4s ease; }
+@keyframes wxIn { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 480px) {
+  .hclock { padding: 3px 6px; }
+  .hclock b { font-size: 11px; }
+  .hclock small, .wx-t { font-size: 8.5px; }
+  .brand-text b.gname { font-size: 13.5px; }
+}
+@media (max-width: 360px) { .brand-text b.gname { font-size: 12px; } .hclock small { display: block; } }
+@media (prefers-reduced-motion: reduce) { .brand-text b.gname, .wx-ic i { animation: none; } }
+@media (max-width: 370px) { .brand-text b.gname { font-size: 11.5px; } .site-header .icon-btn { width: 31px; height: 31px; } .lang-btn { padding: 0 6px; } .brand-text { padding-left: 6px; } .brand { gap: 6px; } }
