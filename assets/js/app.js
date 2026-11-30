@@ -517,7 +517,35 @@
       '<path class="bd-fill" d="' + all + '"/>' +
       (worked ? '<path class="bd-worked" d="' + worked + '"/>' : '') +
       '<g clip-path="url(#bdClip)"><rect class="bd-sweep" x="-200" y="-12" width="200" height="666" fill="url(#shine)"/></g>' +
-      pl.map((p, i) => '<g class="bd-pl" style="--d:' + ((i * 0.37) % 3).toFixed(2) + 's"><circle class="halo" cx="' + p.xy[0] + '" cy="' + p.xy[1] + '" r="12" fill="url(#pg)"/><circle class="dot" cx="' + p.xy[0] + '" cy="' + p.xy[1] + '" r="2.8"/><title>' + esc(p.n) + '</title></g>').join('') + '</svg>';
+      pl.map((p, i) => '<g class="bd-pl" style="--d:' + ((i * 0.37) % 3).toFixed(2) + 's"><circle class="halo" cx="' + p.xy[0] + '" cy="' + p.xy[1] + '" r="14" fill="url(#pg)"/><circle class="dot" cx="' + p.xy[0] + '" cy="' + p.xy[1] + '" r="3.4"/><title>' + esc(p.n) + '</title></g>').join('') +
+      (filled ? mapLabels() : '') + '</svg>';
+  }
+  // names of the areas I worked in, in gold tags at the side of the map (Admin → Design & Settings → Map Labels)
+  const DEFAULT_LABELS = 'Gazipur · Tongi | 24.00 | 90.42\nDhaka City | 23.77 | 90.40\nDohar Territory | 23.60 | 90.17\nLakshmipur · Noakhali | 22.97 | 91.00\nChattogram | 22.40 | 91.80';
+  function mapLabels() {
+    const L = String(S['Map Labels'] == null || S['Map Labels'] === '' ? DEFAULT_LABELS : S['Map Labels']).split(/\n+/).map(l => l.split('|').map(x => x.trim()))
+      .filter(a => a.length >= 3 && a[0] && !isNaN(parseFloat(a[1])) && !isNaN(parseFloat(a[2])))
+      .map(a => ({ n: a[0], xy: mapXY(parseFloat(a[2]), parseFloat(a[1])) })).sort((a, b) => a.xy[1] - b.xy[1]);
+    let lastY = -99;
+    return '<g class="bd-labels">' + L.map((l, i) => {
+      const w = Math.round(l.n.length * 7.4 + 18), x = Math.min(462 - w, Math.max(300, l.xy[0] + 22));
+      const y = Math.max(l.xy[1], lastY + 30); lastY = y;
+      return '<g class="bd-lab" style="--d:' + (0.4 + i * 0.25).toFixed(2) + 's"><path d="M' + l.xy[0] + ',' + l.xy[1] + 'L' + (x - 6) + ',' + y + 'H' + x + '"/><circle cx="' + l.xy[0] + '" cy="' + l.xy[1] + '" r="4.5"/>' +
+        '<rect x="' + x + '" y="' + (y - 12) + '" width="' + w + '" height="24" rx="12"/><text x="' + (x + w / 2) + '" y="' + (y + 4.5) + '">' + esc(l.n) + '</text></g>';
+    }).join('') + '</g>';
+  }
+  // "Bangladesh", a thin gold line and small gold logos of the companies I worked for
+  function mapHead() {
+    const word = S['Hero Big Word'] == null || S['Hero Big Word'] === '' ? 'Bangladesh' : S['Hero Big Word'];
+    const cos = []; C.sortRows(rows('experience'), 'Start Date').forEach(e => { if (e.Company && !cos.some(c => c.Company === e.Company)) cos.push(e); });
+    const logos = yes(S['Show Company Logos']) ? cos.map(e => {
+      const h = hostOf(e['Company Website']), nm = String(e.Company).replace(/\s*\(.*$/, '');
+      const letter = esc(nm.charAt(0).toUpperCase());
+      const im = e['Company Logo'] ? img(e['Company Logo'], 120, nm) : (h ? '<img src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(h) + '&sz=128" alt="" loading="lazy" onload="if(this.naturalWidth<=16)this.remove()" onerror="this.remove()">' : '');
+      return '<span class="mh-logo" title="' + esc(nm) + '"><b>' + letter + '</b>' + im + '</span>';
+    }).join('') : '';
+    if (!word && !logos) return '';
+    return '<div class="map-head">' + (word ? '<div class="mh-title">' + esc(word) + '</div>' : '') + '<i class="mh-line"></i>' + (logos ? '<div class="mh-logos">' + logos + '</div>' : '') + '</div>';
   }
   const FLAG = '<svg viewBox="0 0 50 30" aria-hidden="true"><rect width="50" height="30" fill="#006a4e"/><circle cx="22.5" cy="15" r="9" fill="#f42a41"/></svg>';
   // flag on a pole at chest height, hoisted up and waving (never down near the feet)
@@ -525,10 +553,10 @@
   function heroStage(photos) {
     const word = S['Hero Big Word'] == null || S['Hero Big Word'] === '' ? 'SALES' : S['Hero Big Word'];
     const cut = S['Hero Cutout'];
-    if (cut) return '<div class="hero-figure stage in-map">' +
-      (word ? '<div class="big-word" aria-hidden="true">' + esc(word) + '</div>' : '') +
+    if (cut) return '<div class="hero-figure stage in-map">' + mapHead() +
       bdMap(true) +
       img(cut, 1000, P['Full Name'], 'cutout', ' fetchpriority="high"') + flagHtml() +
+      '<div class="map-legend"><i></i>' + esc(LANG === 'bn' ? 'যেসব এলাকায় কাজ করেছি' : 'Areas I have worked in') + '</div>' +
       '</div>';
     return '<div class="hero-figure stage">' +
       (yes(S['Show Map']) ? bdMap() : '') +

@@ -950,3 +950,30 @@ i.professional { background: #4f7dff; } i.market { background: var(--gold); } i.
 .so-imo .ic { color: #3ec5ff; } .so-tiktok .ic { color: #ff2b6a; } .so-twitter .ic { color: #fff; } .so-pinterest .ic { color: #e60023; } .so-threads .ic { color: #fff; }
 /* plain opening curtain (no SH logo) while the site loads */
 #splash.plain .sp-logo, #splash.plain .sp-sub { display: none; }
+
+/* v6: Bangladesh title + gold company logos, clearer worked areas */
+.map-head { position: absolute; z-index: 3; top: 0; right: 2%; width: 60%; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: auto; }
+.mh-title { font-family: var(--font-head); font-weight: 800; letter-spacing: .04em; line-height: 1; font-size: clamp(24px, 6.6vw, 42px); white-space: nowrap;
+  background: linear-gradient(180deg, #fff1b8, var(--gold) 55%, #b8860b); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.45)); }
+.mh-line { display: block; width: 100%; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--gold) 30%, #fff1b8 60%, var(--gold)); box-shadow: 0 0 8px rgba(var(--gold-rgb), .7); }
+.mh-logos { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.mh-logo { position: relative; width: clamp(24px, 6.6vw, 32px); height: clamp(24px, 6.6vw, 32px); border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 35% 30%, #3a2a00, #120c00); border: 1.5px solid var(--gold); box-shadow: 0 0 10px -2px rgba(var(--gold-rgb), .8); }
+.mh-logo b { font-family: var(--font-head); font-weight: 800; font-size: 13px; color: var(--gold); }
+.mh-logo img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: contain; border-radius: 50%;
+  filter: grayscale(1) sepia(1) saturate(4.5) hue-rotate(-8deg) brightness(1.05) contrast(1.1); }
+.in-map .big-word { display: none; }
+.in-map .bd-flag { top: 17%; left: 60%; height: 22%; width: 20%; }
+
+.bd-map.filled .bd-worked { fill: rgba(255, 196, 0, .62); stroke: #ffe08a; stroke-width: 1.3; filter: drop-shadow(0 0 6px rgba(255, 200, 40, .9)); }
+@keyframes worked { 0%, 100% { fill-opacity: .7; } 50% { fill-opacity: 1; } }
+.bd-pl .dot { fill: #fff3b0; }
+.bd-lab { opacity: 0; animation: labIn .7s ease-out forwards; animation-delay: var(--d); }
+.bd-lab path { fill: none; stroke: rgba(255, 226, 140, .85); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.bd-lab circle { fill: none; stroke: #ffe08a; stroke-width: 1.5; }
+.bd-lab rect { fill: rgba(8, 20, 55, .88); stroke: var(--gold); stroke-width: 1.2; }
+.bd-lab text { fill: #ffe08a; font: 700 12.5px var(--font-body, Inter), sans-serif; text-anchor: middle; }
+@keyframes labIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+.map-legend { position: absolute; z-index: 3; right: 0; bottom: 1%; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; color: #ffe08a; background: rgba(8, 20, 55, .8); border: 1px solid rgba(var(--gold-rgb), .6); }
+.map-legend i { width: 12px; height: 12px; border-radius: 3px; background: rgba(255, 196, 0, .75); box-shadow: 0 0 6px rgba(255, 200, 40, .9); }
