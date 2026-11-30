@@ -409,7 +409,7 @@
       '<h1>' + nameHtml() + '</h1>' +
       (P.Designation ? '<p class="hero-role">' + esc(P.Designation) + (P.Territory ? ' <span style="opacity:.6">|</span> ' + esc(P.Territory) : '') + '</p>' : '') +
       (P.Company ? '<p class="hero-company">' + esc(P.Company) + '</p>' : '') +
-      (P['Hero Tagline'] ? '<div class="hero-quote">' + icon('quote') + '<span>' + esc(P['Hero Tagline']) + '</span></div>' : '') +
+      heroNotes() +
       (socialsHtml() ? '<div class="socials">' + socialsHtml() + '</div>' : '') +
       '<div class="hero-actions">' + cvLink() + '<a class="btn btn-ghost" href="#/contact">' + icon('send') + ' ' + esc(t('contactMe')) + '</a>' +
       (!P['CV File'] ? '<a class="btn btn-gold" href="#/about">' + icon('user') + ' ' + esc(t('aboutMe')) + '</a>' : '') + '</div></div>' +
@@ -468,7 +468,7 @@
 
     return {
       html: C.homeOrder(S['Home Sections']).filter(o => o.on).map(o => ({ hero, menu: quick, orbit: orbitSection(), moments: momentsStrip(), cards: cardsHtml, apps: strip, social: socialSection(), testimonials: testi, activities: actHtml })[o.k] || '').join(''), after() {
-        bindItemLinks(); bindMoments();
+        bindItemLinks(); bindMoments(); runNotes();
         rotate('.ph-slide', 5000); rotate('.bg-slide', 7000);
         const sn = $('#tmSnap');
         $$('[data-snap]').forEach(b => b.onclick = () => sn.scrollBy({ left: (+b.dataset.snap) * sn.clientWidth * .9, behavior: 'smooth' }));
@@ -498,7 +498,14 @@
     const pl = mapPlaces().map(p => Object.assign(p, { xy: mapXY(p.lon, p.lat) }));
     const toD = (f) => 'M' + f.join(' ').replace(/^(\S+ \S+)/, '$1L') + 'Z';
     const all = shapes.map(toD).join('');
-    const worked = shapes.filter(f => pl.some(p => inPoly(p.xy[0], p.xy[1], f))).map(toD).join('');
+    // the upazila under each worked place lights up (or the closest one if the point sits in a gap)
+    const lit = new Set();
+    pl.forEach(p => {
+      let k = shapes.findIndex(f => inPoly(p.xy[0], p.xy[1], f));
+      if (k < 0) { let best = 1e9; shapes.forEach((f, i) => { for (let j = 0; j < f.length; j += 2) { const d = (f[j] - p.xy[0]) ** 2 + (f[j + 1] - p.xy[1]) ** 2; if (d < best) { best = d; k = i; } } }); if (best > 100) k = -1; }
+      if (k > -1) lit.add(k);
+    });
+    const worked = Array.from(lit).map(i => toD(shapes[i])).join('');
     return '<svg class="bd-map' + (filled ? ' filled' : '') + '" viewBox="-12 -12 474 666" aria-hidden="true"><defs>' +
       '<radialGradient id="pg"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient>' +
       '<linearGradient id="landG" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#1d4fb8"/><stop offset=".5" stop-color="#0f2f74"/><stop offset="1" stop-color="#0a1f52"/></linearGradient>' +
@@ -565,12 +572,44 @@
     $$('[data-mo]').forEach(b => b.onclick = () => lightbox(MOMENTS.map(g => ({ src: imgUrl(g.Image, 2000), fb: imgFallback(g.Image, 2000), cap: [g.Title, g.Caption, g.Location].filter(Boolean).join(' — ') })), +b.dataset.mo));
   }
 
+
+  /* ───────── Moving notes under the name (one after another, from alternate sides) ───────── */
+  function noteList() {
+    const n = String(S['Hero Notes'] || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+    return n.length ? n : (P['Hero Tagline'] ? [P['Hero Tagline']] : []);
+  }
+  function heroNotes() {
+    if (!yes(S['Show Hero Notes'])) return P['Hero Tagline'] ? '<div class="hero-quote">' + icon('quote') + '<span>' + esc(P['Hero Tagline']) + '</span></div>' : '';
+    const n = noteList(); if (!n.length) return '';
+    return '<div class="hero-notes" aria-live="polite">' + icon('quote') + '<div class="hn-stage">' +
+      n.map((x, i) => '<p class="hn c' + (i % 6) + (i ? '' : ' on') + '">' + esc(x) + '</p>').join('') + '</div></div>';
+  }
+  function runNotes() {
+    const els = $$('.hero-notes .hn'); if (els.length < 2) return;
+    let i = 0, t = 0;
+    const stay = (el) => Math.min(9000, Math.max(4000, el.textContent.length * 75));
+    els.forEach((el, k) => el.classList.toggle('from-right', k % 2 === 1));
+    let wait = stay(els[0]);
+    rotTimers.push(setInterval(() => {
+      t += 250; if (t < wait) return;
+      t = 0;
+      const cur = els[i]; cur.classList.remove('on'); cur.classList.add('out');
+      setTimeout(() => cur.classList.remove('out'), 900);
+      i = (i + 1) % els.length;
+      els[i].classList.add('on'); wait = stay(els[i]) + 900;
+    }, 250));
+  }
   /* ───────── Social media row ───────── */
   function socialSection() {
-    const s = rows('social').filter(r => r.URL);
-    if (!s.length) return '';
-    return '<section class="social-sec"><div class="container"><h3>' + esc(LANG === 'bn' ? 'আমার সাথে যুক্ত থাকুন' : 'Connect with me') + '</h3><div class="social-row">' +
-      s.map(r => '<a href="' + esc(C.socialHref(r.Platform, r.URL)) + '" target="_blank" rel="noopener me" title="' + esc(r.Platform) + '">' + C.socialIcon(r.Platform) + '<span>' + esc(r.Platform) + '</span></a>').join('') + '</div></div></section>';
+    const items = rows('social').filter(r => r.URL).map(r => ({ name: r.Platform, href: C.socialHref(r.Platform, r.URL), ic: C.socialIcon(r.Platform), cls: String(r.Platform || '').toLowerCase().replace(/\W+/g, '') }));
+    if (P.WhatsApp) items.push({ name: 'WhatsApp', href: C.socialHref('whatsapp', P.WhatsApp), ic: C.socialIcon('whatsapp'), cls: 'whatsapp' });
+    if (P.Email) items.push({ name: 'Email', href: 'mailto:' + P.Email, ic: icon('mail'), cls: 'email' });
+    if (P.Phone) items.push({ name: LANG === 'bn' ? 'কল করুন' : 'Call', href: 'tel:' + String(P.Phone).replace(/[^\d+]/g, ''), ic: icon('phone'), cls: 'phone' });
+    if (!items.length) return '';
+    let list_ = items.slice(); while (list_.length < 8) list_ = list_.concat(items);
+    const one = list_.map(x => '<a class="so-pill so-' + esc(x.cls) + '" href="' + esc(x.href) + '"' + (/^https?:/.test(x.href) ? ' target="_blank" rel="noopener me"' : '') + '>' + x.ic + '<span>' + esc(x.name) + '</span></a>').join('');
+    return '<section class="social-strip"><div class="container strip-head"><h3>' + icon('globe') + ' ' + esc(LANG === 'bn' ? 'আমার সাথে যুক্ত থাকুন' : 'Connect with me') + '</h3></div>' +
+      '<div class="marquee so-marquee" style="--n:' + list_.length + '"><div class="mq-track">' + one + one + '</div></div></section>';
   }
 
   /* ───────── Logos (own logo, or the icon of the organisation's website) ───────── */

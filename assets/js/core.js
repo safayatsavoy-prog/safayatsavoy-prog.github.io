@@ -299,6 +299,8 @@
     { k: 'Orbit Cards', label: 'ঘুরন্ত কার্ডগুলো — প্রতি লাইনে: শিরোনাম | ছোট লেখা', type: 'textarea' },
     { k: 'Show Moments Strip', label: 'গ্যালারির ছবির চলমান সারি (বিশেষ ছবি আগে)', type: 'yesno' },
     { k: 'Show Experience Years', label: 'অভিজ্ঞতার পাতায় সাল/সময় দেখাবে', type: 'yesno' },
+    { k: 'Show Hero Notes', label: 'নামের নিচে চলমান নোট (একটার পর একটা দুই পাশ থেকে আসবে)', type: 'yesno' },
+    { k: 'Hero Notes', label: 'নোটগুলো — প্রতি লাইনে একটা নোট (প্রতিটা আলাদা রঙে দেখাবে)', type: 'textarea' },
     { k: 'Hero Slideshow Photos', label: 'আপনার আরও ছবি — হোম পেজের ফ্রেমে একটার পর একটা বদলাবে', type: 'images', folder: 'profile' },
     { k: 'Hero Background Images', label: 'ব্যাকগ্রাউন্ড ছবি — আলোর মতো একটার পর একটা আসবে', type: 'images', folder: 'assets' },
     { k: 'Home Sections', label: 'হোম পেজের অংশগুলোর ক্রম ও দেখানো/লুকানো', type: 'homeorder' },
