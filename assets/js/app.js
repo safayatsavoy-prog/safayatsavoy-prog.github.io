@@ -865,7 +865,7 @@
   /* Gallery */
   const yearOf = (v) => { const d = C.parseDate(v); return d ? String(d.getFullYear()) : ''; };
   pages.gallery = function () {
-    const all = specialFirst(byDateDesc(rows('gallery'), 'Date').filter(g => g.Image));
+    const all = specialFirst(C.sortRows(rows('gallery'), 'Date').filter(g => g.Image));
     const albums = ['All', ...new Set(all.map(g => g.Album).filter(Boolean))];
     const years = ['All', ...new Set(all.map(g => yearOf(g.Date)).filter(Boolean))];
     const html = banner('gallery', 'Gallery', '') + '<section class="section"><div class="container">' + lockBar(['gallery']) +
