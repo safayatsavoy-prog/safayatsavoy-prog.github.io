@@ -153,6 +153,8 @@
         { k: 'Location', label: 'স্থান', half: true },
         { k: 'Description', label: 'বিবরণ', type: 'textarea' },
         { k: 'Images', label: 'ছবি', type: 'images' }
+      ,
+        { k: 'Featured', label: '★ সবার আগে দেখাবে (হোম পেজেও)', type: 'yesno' }
       ]
     },
     market: {
@@ -165,6 +167,8 @@
         { k: 'Date', label: 'তারিখ', type: 'date', half: true, def: 'today' },
         { k: 'Description', label: 'বিবরণ', type: 'textarea' },
         { k: 'Images', label: 'ছবি', type: 'images' }
+      ,
+        { k: 'Featured', label: '★ সবার আগে দেখাবে (হোম পেজেও)', type: 'yesno' }
       ]
     },
     sales: {
@@ -172,7 +176,9 @@
       titleField: 'Title', subField: 'Activity Type', dateField: 'Date',
       fields: [
         { k: 'Title', label: 'শিরোনাম', req: true },
-        { k: 'Activity Type', label: 'ধরন', type: 'select', options: ['Sales Campaign', 'Target Achievement', 'Product Launch', 'Dealer Program', 'Promotion', 'Other'] },
+        { k: 'Activity Type', label: 'ধরন', type: 'select', options: ['Sales Campaign', 'Target Achievement', 'Product Launch', 'Dealer Program', 'Promotion', 'Other',
+        { k: 'Featured', label: '★ সবার আগে দেখাবে (হোম পেজেও)', type: 'yesno' }
+      ] },
         { k: 'Company', label: 'কোন কোম্পানির কাজ', type: 'company' },
         { k: 'Date', label: 'তারিখ', type: 'date', half: true, def: 'today' },
         { k: 'Area', label: 'এলাকা', half: true },
@@ -722,6 +728,13 @@
     'x (twitter)': '<path fill="currentColor" stroke="none" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/>',
     whatsapp: '<path fill="currentColor" stroke="none" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 1.8a8.2 8.2 0 1 1-4.2 15.3l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 0 1 12 3.8zm-3.3 4.3c-.2 0-.5 0-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4 1 2.9.8 3.4.7.5 0 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4l-.5-.3-1.8-.9c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2.1-1.3a8 8 0 0 1-1.5-1.9c-.1-.2 0-.4.1-.5l.4-.5.3-.4v-.5l-.8-2c-.2-.5-.4-.5-.6-.5h-.5z"/>',
     tiktok: '<path fill="currentColor" stroke="none" d="M16.5 3c.3 2.2 1.6 3.6 3.8 3.8v3.1a7 7 0 0 1-3.8-1.2v6.2A5.9 5.9 0 1 1 10.6 9v3.2a2.8 2.8 0 1 0 2.8 2.8V3z"/>',
+    messenger: '<path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3z"/><path d="M7.5 13.5l3-3.2 2.2 2 3.8-3.8-3 3.2-2.2-2z" fill="currentColor"/>',
+    telegram: '<path d="M21.5 3.5L2.8 10.8c-1 .4-1 1.2-.1 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8L22.9 5c.3-1.3-.5-1.9-1.4-1.5z"/><path d="M7.5 13.8l10-6.3-7.6 7.4"/>',
+    viber: '<path d="M12 2.5c-5 0-8.5 2.6-8.5 8.2 0 3.3 1.1 5.5 3.2 6.8V21l2.9-2.4c.8.1 1.6.2 2.4.2 5 0 8.5-2.6 8.5-8.1S17 2.5 12 2.5z"/><path d="M9 7.5c.4-.4 1-.4 1.3.1l.8 1.3c.2.4.1.8-.2 1.1l-.4.3c.4 1.1 1.3 2 2.4 2.4l.3-.4c.3-.3.7-.4 1.1-.2l1.3.8c.5.3.5.9.1 1.3-.9.9-2.2 1-3.6.2A8 8 0 0 1 8.8 11c-.8-1.4-.7-2.7.2-3.5z" fill="currentColor" stroke="none"/>',
+    snapchat: '<path d="M12 3c-3 0-5 2.2-5 5.2v2.3l-1.6-.4c-.6 0-.8.7-.3 1l1.8 1c-.6 1.6-1.8 2.9-3.4 3.4.4.8 1.6 1 2.6 1.2.2.6.2 1.2.8 1.2.7 0 1.4-.4 2.4 0 1 .5 1.7 1.1 2.7 1.1s1.7-.6 2.7-1.1c1-.4 1.7 0 2.4 0 .6 0 .6-.6.8-1.2 1-.2 2.2-.4 2.6-1.2-1.6-.5-2.8-1.8-3.4-3.4l1.8-1c.5-.3.3-1-.3-1l-1.6.4V8.2C17 5.2 15 3 12 3z"/>',
+    imo: '<rect x="3" y="4" width="18" height="14" rx="5"/><path d="M8 18l-1.5 3 4-3"/><circle cx="8.5" cy="11" r="1.1" fill="currentColor"/><circle cx="12" cy="11" r="1.1" fill="currentColor"/><circle cx="15.5" cy="11" r="1.1" fill="currentColor"/>',
+    threads: '<path d="M16.5 11.2c-.3-2.4-1.9-3.7-4.3-3.7-1.6 0-2.9.7-3.6 1.9M16.5 11.2c-3.9-.5-6.6.4-6.4 2.6.2 2.2 4.2 2.3 5.6.3.9-1.2 1-2.6.8-2.9zM16.5 11.2c2 .9 3 2.5 2.5 4.7-.8 3.4-4 5.1-7.3 5.1C7 21 4 17.6 4 12s3-9 7.8-9c3.7 0 6.3 1.9 7.2 5.2"/>',
+    pinterest: '<circle cx="12" cy="12" r="9"/><path d="M11 8.5c2.8-.8 5.2.8 4.6 3.6-.4 2-2 3.2-3.6 2.5M11.6 10.5L9.5 20"/>',
     github: '<path fill="currentColor" stroke="none" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 3 .8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/>'
   };
   function icon(name, cls) {
@@ -734,7 +747,8 @@
     if (BRAND[p]) return icon(p);
     if (p.includes('twitter') || p === 'x') return icon('x (twitter)');
     if (p === 'email') return icon('mail');
-    return icon('globe');
+    const hit = Object.keys(BRAND).find(k => p.includes(k.split(' ')[0]));
+    return hit ? icon(hit) : icon('globe');
   }
   function socialHref(platform, url) {
     const p = String(platform || '').toLowerCase(), u = String(url || '').trim();

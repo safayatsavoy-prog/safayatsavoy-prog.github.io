@@ -945,3 +945,6 @@ i.professional { background: #4f7dff; } i.market { background: var(--gold); } i.
 .so-pill .ic, .so-pill svg { width: 20px; height: 20px; }
 .so-facebook .ic, .so-facebook svg { color: #4a8bff; } .so-whatsapp .ic, .so-whatsapp svg { color: #25d366; } .so-youtube .ic, .so-youtube svg { color: #ff3d3d; }
 .so-linkedin .ic, .so-linkedin svg { color: #3aa0ff; } .so-instagram .ic, .so-instagram svg { color: #ff5fa2; } .so-email .ic, .so-phone .ic { color: var(--gold); }
+.so-pill.soon { opacity: .8; cursor: default; }
+.so-messenger .ic { color: #3b9bff; } .so-telegram .ic { color: #2aabee; } .so-viber .ic { color: #8f5db7; } .so-snapchat .ic { color: #fffc00; }
+.so-imo .ic { color: #3ec5ff; } .so-tiktok .ic { color: #ff2b6a; } .so-twitter .ic { color: #fff; } .so-pinterest .ic { color: #e60023; } .so-threads .ic { color: #fff; }

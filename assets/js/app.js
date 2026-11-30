@@ -601,13 +601,16 @@
   }
   /* ───────── Social media row ───────── */
   function socialSection() {
-    const items = rows('social').filter(r => r.URL).map(r => ({ name: r.Platform, href: C.socialHref(r.Platform, r.URL), ic: C.socialIcon(r.Platform), cls: String(r.Platform || '').toLowerCase().replace(/\W+/g, '') }));
-    if (P.WhatsApp) items.push({ name: 'WhatsApp', href: C.socialHref('whatsapp', P.WhatsApp), ic: C.socialIcon('whatsapp'), cls: 'whatsapp' });
+    // every platform shows and moves; ones without a link yet are shown but not clickable
+    const brandCls = (p) => { p = String(p || '').toLowerCase(); const k = ['whatsapp', 'messenger', 'facebook', 'youtube', 'instagram', 'linkedin', 'tiktok', 'telegram', 'viber', 'snapchat', 'imo', 'threads', 'pinterest', 'twitter'].find(x => p.includes(x)); return k || (p === 'x' ? 'twitter' : 'web'); };
+    const items = rows('social').filter(r => r.Platform).map(r => ({ name: r.Platform, href: r.URL ? C.socialHref(r.Platform, r.URL) : '', ic: C.socialIcon(r.Platform), cls: brandCls(r.Platform) }));
+    if (P.WhatsApp && !items.some(x => x.cls === 'whatsapp' && x.href)) items.unshift({ name: 'WhatsApp', href: C.socialHref('whatsapp', P.WhatsApp), ic: C.socialIcon('whatsapp'), cls: 'whatsapp' });
     if (P.Email) items.push({ name: 'Email', href: 'mailto:' + P.Email, ic: icon('mail'), cls: 'email' });
     if (P.Phone) items.push({ name: LANG === 'bn' ? 'কল করুন' : 'Call', href: 'tel:' + String(P.Phone).replace(/[^\d+]/g, ''), ic: icon('phone'), cls: 'phone' });
     if (!items.length) return '';
     let list_ = items.slice(); while (list_.length < 8) list_ = list_.concat(items);
-    const one = list_.map(x => '<a class="so-pill so-' + esc(x.cls) + '" href="' + esc(x.href) + '"' + (/^https?:/.test(x.href) ? ' target="_blank" rel="noopener me"' : '') + '>' + x.ic + '<span>' + esc(x.name) + '</span></a>').join('');
+    const one = list_.map(x => x.href ? '<a class="so-pill so-' + esc(x.cls) + '" href="' + esc(x.href) + '"' + (/^https?:/.test(x.href) ? ' target="_blank" rel="noopener me"' : '') + '>' + x.ic + '<span>' + esc(x.name) + '</span></a>'
+      : '<span class="so-pill so-' + esc(x.cls) + ' soon" title="' + esc(LANG === 'bn' ? 'শীঘ্রই' : 'Coming soon') + '">' + x.ic + '<span>' + esc(x.name) + '</span></span>').join('');
     return '<section class="social-strip"><div class="container strip-head"><h3>' + icon('globe') + ' ' + esc(LANG === 'bn' ? 'আমার সাথে যুক্ত থাকুন' : 'Connect with me') + '</h3></div>' +
       '<div class="marquee so-marquee" style="--n:' + list_.length + '"><div class="mq-track">' + one + one + '</div></div></section>';
   }
@@ -953,10 +956,13 @@
 
   /* Activities */
   function allActivities() {
-    return byDateDesc([].concat(
+    const isTop = (r) => String(r.Featured || '').toLowerCase() === 'yes';
+    const all = byDateDesc([].concat(
       rows('professional').map(r => Object.assign({ _k: 'professional', _type: r['Activity Type'] || 'Professional' }, r)),
       rows('market').map(r => Object.assign({ _k: 'market', _type: 'Market Activity' }, r)),
       rows('sales').map(r => Object.assign({ _k: 'sales', _type: r['Activity Type'] || 'Sales' }, r))), 'Date');
+    // ★ pinned activities come first (in their Order), then the rest by date
+    return C.sortRows(all.filter(isTop), 'Date').concat(all.filter(r => !isTop(r)));
   }
   function activityCard(a) {
     const ph = photosOf(a);
