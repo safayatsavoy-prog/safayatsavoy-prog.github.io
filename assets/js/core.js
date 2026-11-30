@@ -21,7 +21,9 @@
         { k: 'Passing Year', label: 'পাসের সাল (চলমান হলে "Running")', half: true },
         { k: 'Result', label: 'ফলাফল (CGPA / GPA / Class)' },
         { k: 'Description', label: 'বিবরণ', type: 'textarea' },
-        { k: 'Certificate', label: 'সার্টিফিকেট (ফাইল)', type: 'file', publicField: 'Certificate Public' }
+        { k: 'Certificate', label: 'সার্টিফিকেট (ফাইল)', type: 'file', publicField: 'Certificate Public' },
+        { k: 'Logo', label: 'প্রতিষ্ঠানের লোগো (খালি থাকলে ওয়েবসাইট থেকে নিজে আনবে)', type: 'image' },
+        { k: 'Website', label: 'প্রতিষ্ঠানের ওয়েবসাইট (যেমন su.edu.bd)' }
       ]
     },
     experience: {
@@ -37,7 +39,7 @@
         { k: 'Current Job', label: 'বর্তমানে এখানে কাজ করছি', type: 'yesno' },
         { k: 'Responsibilities', label: 'দায়িত্বসমূহ (প্রতিটি নতুন লাইনে)', type: 'textarea' },
         { k: 'Achievements', label: 'এই কোম্পানিতে অর্জনসমূহ (প্রতিটি নতুন লাইনে)', type: 'textarea' },
-        { k: 'Company Logo', label: 'কোম্পানির লোগো', type: 'image' },
+        { k: 'Company Logo', label: 'কোম্পানির লোগো (খালি থাকলে ওয়েবসাইট থেকে নিজে আনবে)', type: 'image' },
         { section: 'কোম্পানির Details পাতা' },
         { k: 'Company About', label: 'কোম্পানির পরিচিতি', type: 'textarea' },
         { k: 'Company Website', label: 'কোম্পানির ওয়েবসাইট (https://...)' },
@@ -110,7 +112,8 @@
         { k: 'Date', label: 'তারিখ', type: 'date', half: true },
         { k: 'Location', label: 'জায়গা', half: true },
         { k: 'Tags', label: 'ট্যাগ (কমা দিয়ে)', half: true },
-        { k: 'Caption', label: 'ক্যাপশন', type: 'textarea' }
+        { k: 'Caption', label: 'ক্যাপশন', type: 'textarea' },
+        { k: 'Special', label: '★ বিশেষ মুহূর্ত — সবার আগে সোনালি ফ্রেমে দেখাবে', type: 'yesno' }
       ]
     },
     videos: {
@@ -285,6 +288,16 @@
     { k: 'Accent Color', label: 'হাইলাইট রং (Gold)', type: 'color', def: '#F5B301' },
     { k: 'Default Theme', label: 'ডিফল্ট মোড', type: 'select', options: ['dark', 'light'] },
     { section: 'হোম পেজ' },
+    { k: 'Hero Tall Photo', label: 'হোম পেজের প্রথম বড় (লম্বা) ছবি — খালি থাকলে প্রোফাইল ছবি', type: 'image', folder: 'profile' },
+    { k: 'Hero Big Word', label: 'ছবির পেছনের বড় লেখা (যেমন SALES)' },
+    { k: 'Show Map', label: 'ছবির পেছনে বাংলাদেশের ম্যাপ (কাজের জায়গাগুলো জ্বলবে)', type: 'yesno' },
+    { k: 'Map Places', label: 'ম্যাপে জ্বলবে যে জায়গাগুলো — প্রতি লাইনে: নাম | latitude | longitude', type: 'textarea' },
+    { k: 'Show Flag', label: 'কোণায় ছোট বাংলাদেশের পতাকা (উড়বে)', type: 'yesno' },
+    { k: 'Orbit Photo', label: 'ঘুরন্ত তিন কার্ডের মাঝের ছবি', type: 'image', folder: 'profile' },
+    { k: 'Orbit Title', label: 'ঘুরন্ত কার্ড অংশের শিরোনাম' },
+    { k: 'Orbit Cards', label: 'ঘুরন্ত কার্ডগুলো — প্রতি লাইনে: শিরোনাম | ছোট লেখা', type: 'textarea' },
+    { k: 'Show Moments Strip', label: 'গ্যালারির ছবির চলমান সারি (বিশেষ ছবি আগে)', type: 'yesno' },
+    { k: 'Show Experience Years', label: 'অভিজ্ঞতার পাতায় সাল/সময় দেখাবে', type: 'yesno' },
     { k: 'Hero Slideshow Photos', label: 'আপনার আরও ছবি — হোম পেজের ফ্রেমে একটার পর একটা বদলাবে', type: 'images', folder: 'profile' },
     { k: 'Hero Background Images', label: 'ব্যাকগ্রাউন্ড ছবি — আলোর মতো একটার পর একটা আসবে', type: 'images', folder: 'assets' },
     { k: 'Home Sections', label: 'হোম পেজের অংশগুলোর ক্রম ও দেখানো/লুকানো', type: 'homeorder' },
@@ -346,14 +359,21 @@
     return withHidden ? out : out.filter(m => m.visible);
   }
   const HOME_SECTIONS = [
-    { k: 'hero', label: 'বড় ছবি ও নাম (Hero)' }, { k: 'menu', label: 'মেনুর টাইলস' }, { k: 'cards', label: 'About / Journey / Blog / Travel কার্ড' },
-    { k: 'apps', label: 'অ্যাপ ও ওয়েবসাইটের চলমান সারি' }, { k: 'testimonials', label: 'Testimonials' }, { k: 'activities', label: 'সাম্প্রতিক কার্যক্রম' }
+    { k: 'hero', label: 'বড় ছবি, ম্যাপ ও নাম (Hero)' }, { k: 'menu', label: 'মেনুর টাইলস' }, { k: 'orbit', label: 'দ্বিতীয় ছবি ও ঘুরন্ত তিন কার্ড' },
+    { k: 'moments', label: 'গ্যালারির চলমান ছবি' }, { k: 'cards', label: 'About / Journey / Blog / Travel কার্ড' },
+    { k: 'apps', label: 'অ্যাপ ও ওয়েবসাইটের চলমান সারি' }, { k: 'social', label: 'সোশ্যাল মিডিয়া আইকন' }, { k: 'testimonials', label: 'Testimonials' }, { k: 'activities', label: 'সাম্প্রতিক কার্যক্রম' }
   ];
   function homeOrder(v) {
     const parts = String(v || '').split(',').map(x => x.trim()).filter(Boolean);
     const out = [];
     parts.forEach(p => { const off = p[0] === '!'; const k = p.replace(/^!/, ''); if (HOME_SECTIONS.some(h => h.k === k) && !out.some(o => o.k === k)) out.push({ k, on: !off }); });
-    HOME_SECTIONS.forEach(h => { if (!out.some(o => o.k === h.k)) out.push({ k: h.k, on: true }); });
+    // a part missing from the saved order goes right after the part that comes before it by default
+    HOME_SECTIONS.forEach((h, i) => {
+      if (out.some(o => o.k === h.k)) return;
+      let at = out.length;
+      for (let j = i - 1; j >= 0; j--) { const p = out.findIndex(o => o.k === HOME_SECTIONS[j].k); if (p > -1) { at = p + 1; break; } }
+      out.splice(at, 0, { k: h.k, on: true });
+    });
     return out;
   }
   const NAV = DEFAULT_MENUS.map(m => ({ route: m.key === 'home' ? '' : m.key, label: m.label, icon: m.icon }));

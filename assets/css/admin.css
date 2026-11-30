@@ -147,3 +147,18 @@ body.admin { font-family: "Hind Siliguri", var(--font); }
 .ho-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
 .ho-row .sp { flex: 1; }
 .ho-row .abtn:disabled { opacity: .3; }
+/* Photo actions */
+.photo-row .th { cursor: pointer; position: relative; }
+.photo-row .th.special { outline: 2px solid var(--gold); outline-offset: 1px; }
+.row .tx .uses { display: block; color: var(--gold); font-size: 12px; margin-top: 2px; }
+.abtn.gold { color: var(--gold); border-color: rgba(var(--gold-rgb), .5); }
+.pm-box { max-width: 520px; }
+.pm-preview { display: grid; place-items: center; margin-bottom: 14px; }
+.pm-preview img { max-height: 220px; max-width: 100%; border-radius: 14px; border: 2px solid rgba(var(--gold-rgb), .6); }
+.pm-list { display: grid; gap: 8px; }
+.pm-opt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 14.5px; cursor: pointer; }
+.pm-opt:hover { border-color: var(--gold); }
+.pm-opt .ic { color: var(--gold); flex: none; }
+.pm-opt span { flex: 1; }
+.pm-opt em { font-style: normal; font-size: 12px; color: var(--gold); display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+.pm-opt.on { border-color: var(--gold); background: rgba(var(--gold-rgb), .1); }

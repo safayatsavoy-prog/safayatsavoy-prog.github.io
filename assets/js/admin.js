@@ -204,9 +204,12 @@
         (st.f === 'all' || (st.f === 'pub' ? C.pub(r) : !C.pub(r))) && (!q || Object.values(r).join(' ').toLowerCase().includes(q)));
       $('#rows').innerHTML = rows.length ? rows.map(r => {
         const sub = [r[s.subField], r[s.dateField] ? fmtDate(r[s.dateField]) : ''].filter(Boolean).join(' · ');
-        return '<div class="card row" data-id="' + esc(r.ID) + '"><div class="th">' + rowThumb(k, r) + '</div><div class="tx"><b>' + esc(rowTitle(k, r)) + '</b><small>' + esc(sub) + '</small></div>' +
+        const special = k === 'gallery' && String(r.Special || '').toLowerCase() === 'yes';
+        const uses = k === 'gallery' ? photoUses(r.Image) : [];
+        return '<div class="card row' + (k === 'gallery' ? ' photo-row' : '') + '" data-id="' + esc(r.ID) + '"><div class="th' + (special ? ' special' : '') + '"' + (k === 'gallery' ? ' data-a="photo" role="button" title="এই ছবি দিয়ে কী করবেন?"' : '') + '>' + rowThumb(k, r) + '</div><div class="tx"><b>' + (special ? '★ ' : '') + esc(rowTitle(k, r)) + '</b><small>' + esc(sub) + '</small>' +
+          (uses.length ? '<small class="uses">' + icon('check') + ' ' + esc(uses.join(', ')) + '</small>' : '') + '</div>' +
           (String(r.Status).toLowerCase() === 'protected' ? '<span class="status prot">' + icon('lock') + ' Protected</span>' : '<span class="status ' + (C.pub(r) ? 'pub' : 'draft') + '">' + (C.pub(r) ? 'Published' : 'Draft') + '</span>') +
-          '<div class="acts"><button class="abtn" data-a="toggle" title="' + (C.pub(r) ? 'Unpublish (লুকান)' : 'Publish (দেখান)') + '">' + icon(C.pub(r) ? 'eyeoff' : 'eye') + '</button>' +
+          '<div class="acts">' + (k === 'gallery' ? '<button class="abtn gold" data-a="photo" title="প্রোফাইল / হোম পেজে বসান">' + icon('image') + '</button>' : '') + '<button class="abtn" data-a="toggle" title="' + (C.pub(r) ? 'Unpublish (লুকান)' : 'Publish (দেখান)') + '">' + icon(C.pub(r) ? 'eyeoff' : 'eye') + '</button>' +
           '<button class="abtn" data-a="edit" title="Edit">' + icon('edit') + '</button><button class="abtn danger" data-a="del" title="Delete">' + icon('trash') + '</button></div></div>';
       }).join('') : '<div class="empty card">' + icon(s.icon) + '<h3>কিছু নেই</h3><p>“নতুন যোগ করুন” বাটনে চাপ দিয়ে শুরু করুন।</p></div>';
     };
@@ -216,9 +219,10 @@
     $('#addBtn').addEventListener('click', () => openEditor(k, null, draw));
     if ($('#bulkBtn')) $('#bulkBtn').addEventListener('click', () => bulkUpload(draw));
     $('#rows').addEventListener('click', async (e) => {
-      const b = e.target.closest('button[data-a]'); if (!b) return;
+      const b = e.target.closest('[data-a]'); if (!b) return;
       const id = b.closest('.row').dataset.id;
       const r = (DATA[k] || []).find(x => x.ID === id); if (!r) return;
+      if (b.dataset.a === 'photo') return photoMenu(r, draw);
       if (b.dataset.a === 'edit') openEditor(k, r, draw);
       if (b.dataset.a === 'toggle') {
         await busy(b, async () => { const res = await api({ action: 'saveRow', tab: k, row: { ID: r.ID, Status: C.pub(r) ? 'Draft' : 'Published' } }); Object.assign(r, res.row); });
@@ -229,6 +233,43 @@
         await busy(b, () => api({ action: 'deleteRow', tab: k, id: r.ID }));
         DATA[k] = DATA[k].filter(x => x.ID !== r.ID); toast('মুছে ফেলা হয়েছে'); draw();
       }
+    });
+  }
+
+
+  /* ───────── Photo actions: use a gallery photo anywhere on the site ───────── */
+  const PHOTO_SPOTS = [
+    { tab: 'personal', key: 'Profile Photo', label: 'প্রোফাইল ছবি (সব জায়গায় আমার ছবি)', ic: 'user' },
+    { tab: 'settings', key: 'Hero Tall Photo', label: 'হোম পেজের প্রথম বড় ছবি (ম্যাপের সামনে)', ic: 'home' },
+    { tab: 'settings', key: 'Orbit Photo', label: 'ঘুরন্ত তিন কার্ডের মাঝের ছবি', ic: 'sparkle' },
+    { tab: 'settings', key: 'Welcome Photo', label: 'শুরুর স্বাগতম স্ক্রিনের ছোট ছবি', ic: 'star' },
+    { tab: 'personal', key: 'About Photo', label: 'About Me পাতার ছবি', ic: 'user' }
+  ];
+  const kvVal = (tab, key) => { const r = (DATA[tab] || []).find(x => x[tab === 'personal' ? 'Field' : 'Setting'] === key); return r ? String(r.Value || '') : ''; };
+  const sameImg = (a, b) => !!a && !!b && (C.driveId(a) || a) === (C.driveId(b) || b);
+  function photoUses(url) { return PHOTO_SPOTS.filter(p => sameImg(kvVal(p.tab, p.key), url)).map(p => p.label.split(' (')[0]); }
+  function photoMenu(r, after) {
+    const special = String(r.Special || '').toLowerCase() === 'yes';
+    openModal('<div class="modal-box pm-box"><div class="ed-head"><h3>এই ছবি দিয়ে কী করবেন?</h3><button class="icon-btn" data-close style="background:var(--surface-2);color:var(--text)">' + icon('x') + '</button></div><div class="modal-body">' +
+      '<div class="pm-preview"><img src="' + esc(imgUrl(r.Image, 500)) + '" data-fb="' + esc(imgFallback(r.Image, 500)) + '" alt=""></div>' +
+      '<div class="pm-list">' + PHOTO_SPOTS.map((p, i) => {
+        const on = sameImg(kvVal(p.tab, p.key), r.Image);
+        return '<button class="pm-opt' + (on ? ' on' : '') + '" data-spot="' + i + '">' + icon(p.ic) + '<span>' + esc(p.label) + '</span>' + (on ? '<em>' + icon('check') + ' এখন এটাই</em>' : '') + '</button>';
+      }).join('') +
+      '<button class="pm-opt" data-sp>' + icon('star') + '<span>' + (special ? '★ বিশেষ মুহূর্ত থেকে সরান' : '★ বিশেষ মুহূর্ত করুন (সবার আগে সোনালি ফ্রেমে)') + '</span></button>' +
+      '<button class="pm-opt" data-ed>' + icon('edit') + '<span>শিরোনাম, অ্যালবাম, ক্যাপশন এডিট</span></button></div></div></div>');
+    const m = $('#modal');
+    m.querySelector('[data-close]').onclick = closeModal;
+    m.querySelector('[data-ed]').onclick = () => { closeModal(); openEditor('gallery', r, after); };
+    m.querySelector('[data-sp]').onclick = async (e) => {
+      await busy(e.currentTarget, async () => { const res = await api({ action: 'saveRow', tab: 'gallery', row: { ID: r.ID, Special: special ? '' : 'Yes' } }); Object.assign(r, res.row); });
+      closeModal(); toast(special ? 'বিশেষ চিহ্ন সরানো হয়েছে' : '★ বিশেষ মুহূর্ত — সবার আগে দেখাবে'); after && after();
+    };
+    $$('[data-spot]', m).forEach(b => b.onclick = async () => {
+      const p = PHOTO_SPOTS[+b.dataset.spot];
+      const item = { key: p.key, value: r.Image }; if (p.tab === 'personal') item.status = 'Published';
+      const res = await busy(b, () => api({ action: 'saveKV', tab: p.tab, items: [item] }));
+      DATA[p.tab] = res.data; closeModal(); toast('✓ ' + p.label.split(' (')[0] + ' হিসেবে বসানো হয়েছে'); after && after();
     });
   }
 

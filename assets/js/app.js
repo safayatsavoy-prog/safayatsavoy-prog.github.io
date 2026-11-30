@@ -399,8 +399,9 @@
   pages.home = function () {
     const st = yes(S['Show Stats']) ? stats() : [];
     const bgs = list(S['Hero Background Images']).concat(S['Hero Background Image'] ? [S['Hero Background Image']] : []);
-    const photos = [P['Profile Photo']].concat(list(S['Hero Slideshow Photos'])).filter(Boolean);
-    const hero = '<section class="hero"><div class="hero-bg">' + bgs.map((b, i) => img(b, 1920, '', 'bg-slide' + (i ? '' : ' on'))).join('') + '</div>' +
+    const tall = S['Hero Tall Photo'] || '';
+    const photos = [tall || P['Profile Photo']].concat(list(S['Hero Slideshow Photos'])).filter(Boolean);
+    const hero = '<section class="hero' + (tall ? ' hero-tall' : '') + '"><div class="hero-bg">' + bgs.map((b, i) => img(b, 1920, '', 'bg-slide' + (i ? '' : ' on'))).join('') + '</div>' +
       '<div class="hero-light"></div><div class="hero-arc a1"></div><div class="hero-arc a2"></div>' +
       '<div class="container hero-inner"><div class="hero-text">' +
       (P.Greeting ? '<div class="hero-hello">' + esc(P.Greeting) + '</div>' : '') +
@@ -411,8 +412,8 @@
       (socialsHtml() ? '<div class="socials">' + socialsHtml() + '</div>' : '') +
       '<div class="hero-actions">' + cvLink() + '<a class="btn btn-ghost" href="#/contact">' + icon('send') + ' ' + esc(t('contactMe')) + '</a>' +
       (!P['CV File'] ? '<a class="btn btn-gold" href="#/about">' + icon('user') + ' ' + esc(t('aboutMe')) + '</a>' : '') + '</div></div>' +
-      '<div class="hero-figure"><div class="hero-photo"><div class="ring"></div><div class="glow-ring"></div>' +
-      (photos.length ? photos.map((p, i) => img(p, 900, P['Full Name'], 'ph-slide' + (i ? '' : ' on'), i ? '' : ' fetchpriority="high"')).join('') : photoOrInitials('', 900)) + '</div></div>' +
+      (tall ? heroStage(photos) : '<div class="hero-figure"><div class="hero-photo"><div class="ring"></div><div class="glow-ring"></div>' +
+      (photos.length ? photos.map((p, i) => img(p, 900, P['Full Name'], 'ph-slide' + (i ? '' : ' on'), i ? '' : ' fetchpriority="high"')).join('') : photoOrInitials('', 900)) + '</div></div>') +
       '<div class="hero-side">' + (P['Hero Script Line'] ? '<div class="hero-script">' + esc(P['Hero Script Line']) + '</div>' : '') +
       st.map(s => '<div class="stat shine">' + icon(s.i) + '<div><b data-count="' + s.v + '" data-suf="' + s.s + '">' + s.v + s.s + '</b><span>' + esc(s.l) + '</span></div></div>').join('') +
       '</div></div></section>';
@@ -465,14 +466,92 @@
       acts.map(activityCard).join('') + '</div><p style="text-align:center;margin-top:24px"><a class="btn btn-line" href="#/activities">' + esc(t('viewAll')) + ' ' + icon('arrow') + '</a></p></div></section>' : '';
 
     return {
-      html: C.homeOrder(S['Home Sections']).filter(o => o.on).map(o => ({ hero, menu: quick, cards: cardsHtml, apps: strip, testimonials: testi, activities: actHtml })[o.k] || '').join(''), after() {
-        bindItemLinks();
+      html: C.homeOrder(S['Home Sections']).filter(o => o.on).map(o => ({ hero, menu: quick, orbit: orbitSection(), moments: momentsStrip(), cards: cardsHtml, apps: strip, social: socialSection(), testimonials: testi, activities: actHtml })[o.k] || '').join(''), after() {
+        bindItemLinks(); bindMoments();
         rotate('.ph-slide', 5000); rotate('.bg-slide', 7000);
         const sn = $('#tmSnap');
         $$('[data-snap]').forEach(b => b.onclick = () => sn.scrollBy({ left: (+b.dataset.snap) * sn.clientWidth * .9, behavior: 'smooth' }));
       }
     };
   };
+
+  /* ───────── Hero stage: tall photo, Bangladesh map, big word, flag ───────── */
+  // Rough outline of Bangladesh (longitude, latitude), enough for a faint background map
+  const BD_OUTLINE = [[88.43,26.63],[88.75,26.3],[89.05,26.38],[89.35,26.0],[89.6,26.22],[89.86,25.95],[89.83,25.3],[90.1,25.2],[90.6,25.18],[91.2,25.2],[91.8,25.17],[92.4,25.02],[92.48,24.85],[92.25,24.45],[92.12,24.17],[91.9,24.15],[91.62,24.1],[91.38,24.1],[91.15,23.65],[91.2,23.15],[91.4,22.95],[91.62,23.15],[91.82,23.55],[92.0,23.7],[92.3,23.72],[92.38,23.25],[92.58,22.0],[92.42,21.45],[92.3,20.75],[92.05,21.2],[91.92,21.75],[91.84,22.3],[91.6,22.6],[91.4,22.78],[91.0,22.62],[90.62,22.05],[90.2,21.85],[89.6,21.75],[89.08,21.62],[89.05,22.2],[88.95,22.9],[88.75,23.25],[88.6,23.65],[88.75,24.2],[88.35,24.38],[88.05,24.6],[88.15,24.85],[88.45,25.2],[88.9,25.2],[88.98,25.35],[88.6,25.5],[88.1,25.8],[88.2,26.2],[88.43,26.63]];
+  const DEFAULT_PLACES = 'Joydebpur | 24.00 | 90.42\nGazipur Chowrasta | 23.99 | 90.38\nBoard Bazar | 23.95 | 90.38\nTongi | 23.89 | 90.40\nPubail | 23.93 | 90.47\nUttara | 23.87 | 90.39\nNotun Bazar / Vatara | 23.80 | 90.42\nBanasree | 23.76 | 90.43\nMalibagh | 23.75 | 90.41\nMoghbazar | 23.75 | 90.40\nMohammadpur | 23.76 | 90.36\nAminbazar | 23.79 | 90.32\nSreenagar | 23.54 | 90.29\nNawabganj | 23.67 | 90.15\nJoypara / Dohar | 23.58 | 90.12\nRamganj | 23.10 | 90.86\nSonaimuri | 22.99 | 91.09\nChowmuhani | 22.94 | 91.10\nMaijdee (Noakhali) | 22.87 | 91.10\nHathazari / Chittagong University | 22.47 | 91.78\nChittagong City | 22.35 | 91.82';
+  function mapPlaces() {
+    return String(S['Map Places'] || DEFAULT_PLACES).split(/\n+/).map(l => l.split('|').map(x => x.trim()))
+      .filter(a => a.length >= 3 && !isNaN(parseFloat(a[1])) && !isNaN(parseFloat(a[2]))).map(a => ({ n: a[0], lat: parseFloat(a[1]), lon: parseFloat(a[2]) }));
+  }
+  const mapXY = (lon, lat) => [((lon - 88) * 100).toFixed(1), ((26.75 - lat) * 107).toFixed(1)];
+  function bdMap() {
+    const d = 'M' + BD_OUTLINE.map(p => mapXY(p[0], p[1]).join(',')).join('L') + 'Z';
+    const pl = mapPlaces();
+    return '<svg class="bd-map" viewBox="-10 -10 480 680" aria-hidden="true"><defs><radialGradient id="pg"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient></defs>' +
+      '<path class="bd-land" d="' + d + '"/>' +
+      pl.map((p, i) => { const [x, y] = mapXY(p.lon, p.lat); return '<g class="bd-pl" style="--d:' + ((i * 0.37) % 3).toFixed(2) + 's"><circle class="halo" cx="' + x + '" cy="' + y + '" r="14" fill="url(#pg)"/><circle class="dot" cx="' + x + '" cy="' + y + '" r="3.4"/><title>' + esc(p.n) + '</title></g>'; }).join('') + '</svg>';
+  }
+  const FLAG = '<svg viewBox="0 0 50 30" aria-hidden="true"><rect width="50" height="30" fill="#006a4e"/><circle cx="22.5" cy="15" r="9" fill="#f42a41"/></svg>';
+  function heroStage(photos) {
+    const word = S['Hero Big Word'] == null || S['Hero Big Word'] === '' ? 'SALES' : S['Hero Big Word'];
+    return '<div class="hero-figure stage">' +
+      (yes(S['Show Map']) ? bdMap() : '') +
+      (word ? '<div class="big-word" aria-hidden="true">' + esc(word) + '</div>' : '') +
+      '<div class="tall-photo">' + photos.map((p, i) => img(p, 1000, P['Full Name'], 'ph-slide' + (i ? '' : ' on'), i ? '' : ' fetchpriority="high"')).join('') + '<i class="tp-shine"></i></div>' +
+      (yes(S['Show Flag']) ? '<div class="bd-flag" title="Bangladesh">' + FLAG + '<span class="pole"></span></div>' : '') +
+      '</div>';
+  }
+
+  /* ───────── Second photo with three cards moving around it ───────── */
+  const DEFAULT_ORBIT = 'Sales Leader | Driving growth with my team\nTerritory Management | Markets, routes and distributors\nDigital Tools | Apps I build for smarter work';
+  const ORBIT_ICONS = ['trend', 'pin', 'apps', 'star', 'users', 'award'];
+  function orbitSection() {
+    const ph = S['Orbit Photo'] || P['About Photo'] || P['Profile Photo'];
+    const cards = String(S['Orbit Cards'] || DEFAULT_ORBIT).split(/\n+/).map(l => l.split('|').map(x => x.trim())).filter(a => a[0]).slice(0, 6);
+    if (!ph && !cards.length) return '';
+    const n = cards.length || 1;
+    return '<section class="section orbit-sec"><div class="container"><div class="section-title"><h2>' + esc(S['Orbit Title'] || (LANG === 'bn' ? 'যা নিয়ে আমি কাজ করি' : 'What I Do Best')) + '</h2></div>' +
+      '<div class="orbit" style="--n:' + n + '"><div class="orbit-glow"></div><div class="orbit-track"></div>' +
+      '<div class="orbit-photo">' + photoOrInitials(ph, 700) + '</div>' +
+      '<div class="orbit-ring">' + cards.map((c, i) => '<div class="oc" style="--a:' + (360 / n * i) + 'deg"><div class="oc-spin"><div class="oc-card">' +
+        icon(ORBIT_ICONS[i % ORBIT_ICONS.length]) + '<b>' + esc(c[0]) + '</b>' + (c[1] ? '<small>' + esc(c[1]) + '</small>' : '') + '</div></div></div>').join('') + '</div></div>' +
+      '<div class="orbit-list">' + cards.map((c, i) => '<div class="ol-item">' + icon(ORBIT_ICONS[i % ORBIT_ICONS.length]) + '<span><b>' + esc(c[0]) + '</b>' + (c[1] ? '<small>' + esc(c[1]) + '</small>' : '') + '</span></div>').join('') + '</div>' +
+      '</div></section>';
+  }
+
+  /* ───────── Moving strip of gallery moments ───────── */
+  const isSpecial = (g) => String(g.Special || '').toLowerCase() === 'yes';
+  function specialFirst(arr) { return arr.filter(isSpecial).concat(arr.filter(g => !isSpecial(g))); }
+  let MOMENTS = [];
+  function momentsStrip() {
+    if (!yes(S['Show Moments Strip']) || !menuFor('gallery')) return '';
+    const g = specialFirst(C.sortRows(rows('gallery').filter(x => x.Image), 'Date')).slice(0, 24);
+    MOMENTS = g;
+    if (g.length < 3) return '';
+    const one = g.map((x, i) => '<button class="mo' + (isSpecial(x) ? ' special' : '') + '" data-mo="' + i + '" aria-label="' + esc(x.Title || 'Photo') + '">' + img(x.Image, 500, x.Title) + (isSpecial(x) ? '<span class="sp-badge">' + icon('star') + '</span>' : '') + '</button>').join('');
+    return '<section class="moments"><div class="container strip-head"><h3>' + icon('image') + ' ' + esc(LANG === 'bn' ? 'মুহূর্তগুলো' : 'Moments') + '</h3><a class="link-more" href="#/gallery">' + esc(t('viewAll')) + ' ' + icon('arrow') + '</a></div>' +
+      '<div class="marquee mo-marquee" style="--n:' + g.length + '"><div class="mq-track">' + one + one + '</div></div></section>';
+  }
+  function bindMoments() {
+    $$('[data-mo]').forEach(b => b.onclick = () => lightbox(MOMENTS.map(g => ({ src: imgUrl(g.Image, 2000), fb: imgFallback(g.Image, 2000), cap: [g.Title, g.Caption, g.Location].filter(Boolean).join(' — ') })), +b.dataset.mo));
+  }
+
+  /* ───────── Social media row ───────── */
+  function socialSection() {
+    const s = rows('social').filter(r => r.URL);
+    if (!s.length) return '';
+    return '<section class="social-sec"><div class="container"><h3>' + esc(LANG === 'bn' ? 'আমার সাথে যুক্ত থাকুন' : 'Connect with me') + '</h3><div class="social-row">' +
+      s.map(r => '<a href="' + esc(C.socialHref(r.Platform, r.URL)) + '" target="_blank" rel="noopener me" title="' + esc(r.Platform) + '">' + C.socialIcon(r.Platform) + '<span>' + esc(r.Platform) + '</span></a>').join('') + '</div></div></section>';
+  }
+
+  /* ───────── Logos (own logo, or the icon of the organisation's website) ───────── */
+  function hostOf(u) { const m = String(u || '').trim().match(/^(?:https?:\/\/)?([^\/\s?#]+)/i); return m ? m[1].replace(/^www\./, '') : ''; }
+  function logoHtml(logo, site, name) {
+    const letter = esc(String(name || '?').replace(/^(the|govt\.?|government)\s+/i, '').trim().charAt(0).toUpperCase());
+    if (logo) return '<span class="org-logo">' + img(logo, 240, name) + '</span>';
+    const h = hostOf(site);
+    return '<span class="org-logo"><b>' + letter + '</b>' + (h ? '<img src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(h) + '&sz=128" alt="" loading="lazy" data-hide="1" onload="if(this.naturalWidth<=16)this.style.display=\'none\'">' : '') + '</span>';
+  }
   function photoTicker() {
     if (!yes(S['Show Photo Ticker'], 'No') || !S['Photo Ticker Text']) return '';
     const parts = String(S['Photo Ticker Text']).split(/\s*✦\s*|\n+/).map(x => x.trim()).filter(Boolean);
@@ -512,15 +591,15 @@
   pages.education = function () {
     const r = rows('education');
     const html = banner('education', 'Education', '') + '<section class="section"><div class="container" style="max-width:900px">' + lockBar(['education']) +
-      (r.length ? '<ul class="timeline">' + r.map(e =>
-        '<li class="reveal"><article class="card tl-card"><div class="meta-row" style="margin-bottom:6px">' +
+      (r.length ? '<ul class="edu-list">' + r.map((e, i) =>
+        '<li class="reveal" style="--i:' + i + '"><article class="card edu-card shine">' + logoHtml(e.Logo, e.Website, e.Institution || e['Board / University'] || e.Degree) + '<div class="edu-body"><div class="meta-row" style="margin-bottom:6px">' +
         (e['Start Year'] || e['Passing Year'] ? '<span class="chip">' + icon('calendar') + esc([e['Start Year'], e['Passing Year']].filter(Boolean).join(' – ')) + '</span>' : '') +
         (e.Result ? '<span class="chip muted">' + esc(e.Result) + '</span>' : '') + (String(e.Status).toLowerCase() === 'protected' ? '<span class="chip muted">' + icon('lock') + '</span>' : '') + '</div>' +
         '<h3 style="margin:0 0 4px;font-size:20px">' + esc(e.Degree) + (e['Group / Major'] ? ' <span style="font-weight:500;color:var(--muted);font-size:16px">— ' + esc(e['Group / Major']) + '</span>' : '') + '</h3>' +
         '<div class="meta">' + esc([e.Institution, e['Board / University']].filter(Boolean).join(' · ')) + '</div>' +
         (e.Description ? '<p style="margin:10px 0 0">' + esc(e.Description) + '</p>' : '') +
         (e.Certificate ? '<p style="margin:12px 0 0"><a class="link-more" href="' + esc(C.fileUrl(e.Certificate)) + '" target="_blank" rel="noopener">' + icon('file') + 'Certificate</a></p>' : '') +
-        '</article></li>').join('') + '</ul>' : empty('grad', mLabel(menuFor('education')) || 'Education')) + '</div></section>';
+        '</div></article></li>').join('') + '</ul>' : empty('grad', mLabel(menuFor('education')) || 'Education')) + '</div></section>';
     return { html };
   };
 
@@ -528,20 +607,22 @@
     if (id) return companyPage(id);
     const r = rows('experience');
     const html = banner('experience', 'Experience', '') + '<section class="section"><div class="container" style="max-width:960px">' + lockBar(['experience']) +
-      (r.length ? '<ul class="timeline">' + r.map(e => {
+      (r.length ? '<ol class="stairs" style="--n:' + r.length + '">' + r.map((e, i) => {
         const resp = lines(e.Responsibilities).slice(0, 4);
-        return '<li class="reveal"><article class="card tl-card shine"><div class="exp-row">' +
-          (e['Company Logo'] ? '<div class="co-logo">' + img(e['Company Logo'], 200, e.Company) + '</div>' : '') +
+        const showY = yes(S['Show Experience Years'], 'No');
+        const cur = String(e['Current Job']).toLowerCase() === 'yes';
+        return '<li class="step reveal" style="--i:' + i + '"><span class="step-no">' + (r.length - i) + '</span><article class="card step-card shine' + (cur ? ' current' : '') + '"><div class="exp-row">' +
+          logoHtml(e['Company Logo'], e['Company Website'], e.Company) +
           '<div style="flex:1;min-width:0"><div class="meta-row" style="margin-bottom:6px">' +
-          (dateRange(e['Start Date'], e['End Date'], e['Current Job']) ? '<span class="chip">' + icon('calendar') + esc(dateRange(e['Start Date'], e['End Date'], e['Current Job'])) + '</span>' : '') +
-          (duration(e['Start Date'], e['End Date'], e['Current Job']) ? '<span class="chip muted">' + esc(duration(e['Start Date'], e['End Date'], e['Current Job'])) + '</span>' : '') +
-          (String(e['Current Job']).toLowerCase() === 'yes' ? '<span class="chip">' + esc(t('current')) + '</span>' : '') + '</div>' +
+          (showY && dateRange(e['Start Date'], e['End Date'], e['Current Job']) ? '<span class="chip">' + icon('calendar') + esc(dateRange(e['Start Date'], e['End Date'], e['Current Job'])) + '</span>' : '') +
+          (showY && duration(e['Start Date'], e['End Date'], e['Current Job']) ? '<span class="chip muted">' + esc(duration(e['Start Date'], e['End Date'], e['Current Job'])) + '</span>' : '') +
+          (cur ? '<span class="chip">' + icon('star') + esc(t('current')) + '</span>' : '') + '</div>' +
           '<h3 style="margin:0 0 2px;font-size:20px">' + esc(e.Designation) + '</h3>' +
           '<div class="meta" style="color:var(--muted)">' + esc([e.Company, e.Department, e.Location].filter(Boolean).join(' · ')) + '</div>' +
           (resp.length ? '<ul class="bullets">' + resp.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
           '<p style="margin:14px 0 0"><a class="btn btn-gold btn-sm" href="#/experience/' + esc(e.ID) + '">' + icon('building') + ' ' + esc(t('details')) + ' ' + icon('arrow') + '</a></p>' +
-          '</div></div></article></li>';
-      }).join('') + '</ul>' : empty('briefcase', mLabel(menuFor('experience')))) + '</div></section>';
+          '</div></div></article><i class="tread"></i></li>';
+      }).join('') + '</ol>' : empty('briefcase', mLabel(menuFor('experience')))) + '</div></section>';
     return { html };
   };
 
@@ -562,7 +643,7 @@
       else if (e['Price List Locked']) price = '<button class="btn btn-line" data-unlock>' + icon('lock') + ' ' + esc(t('priceList')) + '</button>';
     }
     const html = '<section class="co-hero">' + (e['Company Cover'] ? img(e['Company Cover'], 1920, co, 'co-cover') : '') + '<div class="container"><div class="crumbs"><a href="#/">' + esc(t('home')) + '</a> / <a href="#/experience">' + esc(mLabel(menuFor('experience')) || 'Experience') + '</a></div>' +
-      '<div class="co-head">' + (e['Company Logo'] ? '<div class="co-logo big">' + img(e['Company Logo'], 300, co) + '</div>' : '<div class="co-logo big ph-sm">' + icon('building') + '</div>') +
+      '<div class="co-head">' + '<div class="co-logo-big">' + logoHtml(e['Company Logo'], e['Company Website'], co) + '</div>' +
       '<div><h1>' + esc(co) + '</h1><p>' + esc(e.Designation) + (dateRange(e['Start Date'], e['End Date'], e['Current Job']) ? ' · ' + esc(dateRange(e['Start Date'], e['End Date'], e['Current Job'])) : '') + '</p>' +
       '<div class="hero-actions">' + (e['Company Website'] ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(C.socialHref('website', e['Company Website'])) + '">' + icon('globe') + ' ' + esc(t('companyWebsite')) + '</a>' : '') + price + '</div></div></div></div></section>' +
       '<section class="section"><div class="container">' +
@@ -716,7 +797,7 @@
   /* Gallery */
   const yearOf = (v) => { const d = C.parseDate(v); return d ? String(d.getFullYear()) : ''; };
   pages.gallery = function () {
-    const all = byDateDesc(rows('gallery'), 'Date').filter(g => g.Image);
+    const all = specialFirst(byDateDesc(rows('gallery'), 'Date').filter(g => g.Image));
     const albums = ['All', ...new Set(all.map(g => g.Album).filter(Boolean))];
     const years = ['All', ...new Set(all.map(g => yearOf(g.Date)).filter(Boolean))];
     const html = banner('gallery', 'Gallery', '') + '<section class="section"><div class="container">' + lockBar(['gallery']) +
@@ -732,7 +813,7 @@
           const f = all.filter(g => (state.album === 'All' || g.Album === state.album) &&
             (state.year === 'All' || yearOf(g.Date) === state.year) &&
             (!q || [g.Title, g.Caption, g.Location, g.Tags, g.Album].join(' ').toLowerCase().includes(q)));
-          $('#gal').innerHTML = f.length ? f.map((g, i) => '<figure data-i="' + i + '">' + img(g.Image, 900, g.Title || g.Caption) + (g.Title || g.Caption || g.Location ? '<figcaption>' + esc(g.Title || g.Caption || '') + (g.Location ? '<small>' + icon('pin') + esc(g.Location) + '</small>' : '') + '</figcaption>' : '') + '</figure>').join('') : empty('search', t('nothingFound'), ' ');
+          $('#gal').innerHTML = f.length ? f.map((g, i) => '<figure data-i="' + i + '"' + (isSpecial(g) ? ' class="special"' : '') + '>' + (isSpecial(g) ? '<span class="sp-badge">' + icon('star') + '</span>' : '') + img(g.Image, 900, g.Title || g.Caption) + (g.Title || g.Caption || g.Location ? '<figcaption>' + esc(g.Title || g.Caption || '') + (g.Location ? '<small>' + icon('pin') + esc(g.Location) + '</small>' : '') + '</figcaption>' : '') + '</figure>').join('') : empty('search', t('nothingFound'), ' ');
           $('#gal').onclick = (e) => { const fig = e.target.closest('figure'); if (!fig) return; lightbox(f.map(g => ({ src: imgUrl(g.Image, 2000), fb: imgFallback(g.Image, 2000), cap: [g.Title, g.Caption, g.Location, fmtDate(g.Date)].filter(Boolean).join(' — ') })), +fig.dataset.i); };
         };
         const bindF = (id, key) => { const el = $(id); if (el) el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.v; $$('button', el).forEach(x => x.classList.toggle('on', x === b)); draw(); }); };
