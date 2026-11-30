@@ -948,3 +948,5 @@ i.professional { background: #4f7dff; } i.market { background: var(--gold); } i.
 .so-pill.soon { opacity: .8; cursor: default; }
 .so-messenger .ic { color: #3b9bff; } .so-telegram .ic { color: #2aabee; } .so-viber .ic { color: #8f5db7; } .so-snapchat .ic { color: #fffc00; }
 .so-imo .ic { color: #3ec5ff; } .so-tiktok .ic { color: #ff2b6a; } .so-twitter .ic { color: #fff; } .so-pinterest .ic { color: #e60023; } .so-threads .ic { color: #fff; }
+/* plain opening curtain (no SH logo) while the site loads */
+#splash.plain .sp-logo, #splash.plain .sp-sub { display: none; }
