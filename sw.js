@@ -1,6 +1,6 @@
 /* Offline support: always try the network first, fall back to the saved copy. */
-const CACHE = 'sh-site-v10';
-const SHELL = ['./', 'index.html', 'config.js', 'assets/css/style.css', 'assets/js/core.js', 'assets/js/app.js', 'assets/icons/icon-192.png'];
+const CACHE = 'sh-site-v11';
+const SHELL = ['./', 'index.html', 'config.js', 'assets/css/style.css', 'assets/js/core.js', 'assets/js/bdmap.js', 'assets/js/app.js', 'assets/icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

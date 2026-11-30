@@ -206,7 +206,8 @@
     $('#footer').innerHTML = '<div class="container"><span>© ' + new Date().getFullYear() + ' ' + esc(P['Full Name'] || '') + '. All Rights Reserved.</span>' +
       (yes(S['Show Date Time']) ? '<span class="clock" id="clock"></span>' : '') +
       (S['Footer Text'] ? '<span>' + esc(S['Footer Text']).replace(/love/i, '<span class="heart">' + icon('heart') + '</span>') + '</span>' : '') +
-      (soc ? '<div class="socials">' + soc + '</div>' : '') + '</div>';
+      (soc ? '<div class="socials">' + soc + '</div>' : '') +
+      (yes(S['Show Map']) ? '<small class="map-credit">Map: <a href="https://www.geoboundaries.org" target="_blank" rel="noopener">geoBoundaries</a> (CC BY 4.0)</small>' : '') + '</div>';
     tickClock();
 
     // WhatsApp floating button
@@ -483,32 +484,50 @@
     return String(S['Map Places'] || DEFAULT_PLACES).split(/\n+/).map(l => l.split('|').map(x => x.trim()))
       .filter(a => a.length >= 3 && !isNaN(parseFloat(a[1])) && !isNaN(parseFloat(a[2]))).map(a => ({ n: a[0], lat: parseFloat(a[1]), lon: parseFloat(a[2]) }));
   }
-  const mapXY = (lon, lat) => [((lon - 88) * 100).toFixed(1), ((26.75 - lat) * 107).toFixed(1)];
+  const mapXY = (lon, lat) => [+((lon - 88) * 96).toFixed(1), +((26.7 - lat) * 105).toFixed(1)];
+  function inPoly(x, y, f) {
+    let ins = false;
+    for (let i = 0, j = f.length - 2; i < f.length; j = i, i += 2) {
+      const xi = f[i], yi = f[i + 1], xj = f[j], yj = f[j + 1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) ins = !ins;
+    }
+    return ins;
+  }
   function bdMap(filled) {
-    const d = 'M' + BD_OUTLINE.map(p => mapXY(p[0], p[1]).join(',')).join('L') + 'Z';
-    const pl = mapPlaces();
-    return '<svg class="bd-map' + (filled ? ' filled' : '') + '" viewBox="-10 -10 480 680" aria-hidden="true"><defs><radialGradient id="pg"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient>' +
-      '<linearGradient id="landG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a56b8" stop-opacity=".75"/><stop offset=".55" stop-color="#10306f" stop-opacity=".85"/><stop offset="1" stop-color="#b8860b" stop-opacity=".45"/></linearGradient>' +
-      '<pattern id="landDots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#ffd54a" fill-opacity=".22"/></pattern></defs>' +
-      (filled ? '<path class="bd-fill" d="' + d + '"/><path class="bd-dots" d="' + d + '"/>' : '') +
-      '<path class="bd-land" d="' + d + '"/>' +
-      pl.map((p, i) => { const [x, y] = mapXY(p.lon, p.lat); return '<g class="bd-pl" style="--d:' + ((i * 0.37) % 3).toFixed(2) + 's"><circle class="halo" cx="' + x + '" cy="' + y + '" r="14" fill="url(#pg)"/><circle class="dot" cx="' + x + '" cy="' + y + '" r="3.4"/><title>' + esc(p.n) + '</title></g>'; }).join('') + '</svg>';
+    const shapes = window.BD_SHAPES && window.BD_SHAPES.length ? window.BD_SHAPES.map(s => s[1]) : [BD_OUTLINE.map(p => mapXY(p[0], p[1])).flat()];
+    const pl = mapPlaces().map(p => Object.assign(p, { xy: mapXY(p.lon, p.lat) }));
+    const toD = (f) => 'M' + f.join(' ').replace(/^(\S+ \S+)/, '$1L') + 'Z';
+    const all = shapes.map(toD).join('');
+    const worked = shapes.filter(f => pl.some(p => inPoly(p.xy[0], p.xy[1], f))).map(toD).join('');
+    return '<svg class="bd-map' + (filled ? ' filled' : '') + '" viewBox="-12 -12 474 666" aria-hidden="true"><defs>' +
+      '<radialGradient id="pg"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="landG" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#1d4fb8"/><stop offset=".5" stop-color="#0f2f74"/><stop offset="1" stop-color="#0a1f52"/></linearGradient>' +
+      '<linearGradient id="shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#ffe9a3" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '<clipPath id="bdClip"><path d="' + all + '"/></clipPath>' +
+      '<filter id="bdGlow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter></defs>' +
+      '<path class="bd-halo" d="' + all + '"/>' +
+      '<path class="bd-edge" d="' + all + '"/>' +
+      '<path class="bd-fill" d="' + all + '"/>' +
+      (worked ? '<path class="bd-worked" d="' + worked + '"/>' : '') +
+      '<g clip-path="url(#bdClip)"><rect class="bd-sweep" x="-200" y="-12" width="200" height="666" fill="url(#shine)"/></g>' +
+      pl.map((p, i) => '<g class="bd-pl" style="--d:' + ((i * 0.37) % 3).toFixed(2) + 's"><circle class="halo" cx="' + p.xy[0] + '" cy="' + p.xy[1] + '" r="12" fill="url(#pg)"/><circle class="dot" cx="' + p.xy[0] + '" cy="' + p.xy[1] + '" r="2.8"/><title>' + esc(p.n) + '</title></g>').join('') + '</svg>';
   }
   const FLAG = '<svg viewBox="0 0 50 30" aria-hidden="true"><rect width="50" height="30" fill="#006a4e"/><circle cx="22.5" cy="15" r="9" fill="#f42a41"/></svg>';
+  // flag on a pole at chest height, hoisted up and waving (never down near the feet)
+  function flagHtml() { return yes(S['Show Flag']) ? '<div class="bd-flag" title="Bangladesh"><span class="pole"><i></i></span><span class="cloth">' + FLAG + '</span></div>' : ''; }
   function heroStage(photos) {
     const word = S['Hero Big Word'] == null || S['Hero Big Word'] === '' ? 'SALES' : S['Hero Big Word'];
     const cut = S['Hero Cutout'];
     if (cut) return '<div class="hero-figure stage in-map">' +
       (word ? '<div class="big-word" aria-hidden="true">' + esc(word) + '</div>' : '') +
       bdMap(true) +
-      '<div class="me-glow"></div>' + img(cut, 1000, P['Full Name'], 'cutout', ' fetchpriority="high"') +
-      (yes(S['Show Flag']) ? '<div class="bd-flag" title="Bangladesh">' + FLAG + '<span class="pole"></span></div>' : '') +
+      img(cut, 1000, P['Full Name'], 'cutout', ' fetchpriority="high"') + flagHtml() +
       '</div>';
     return '<div class="hero-figure stage">' +
       (yes(S['Show Map']) ? bdMap() : '') +
       (word ? '<div class="big-word" aria-hidden="true">' + esc(word) + '</div>' : '') +
       '<div class="tall-photo">' + photos.map((p, i) => img(p, 1000, P['Full Name'], 'ph-slide' + (i ? '' : ' on'), i ? '' : ' fetchpriority="high"')).join('') + '<i class="tp-shine"></i></div>' +
-      (yes(S['Show Flag']) ? '<div class="bd-flag" title="Bangladesh">' + FLAG + '<span class="pole"></span></div>' : '') +
+      flagHtml() +
       '</div>';
   }
 
