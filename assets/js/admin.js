@@ -270,7 +270,64 @@
       const item = { key: p.key, value: r.Image }; if (p.tab === 'personal') item.status = 'Published';
       const res = await busy(b, () => api({ action: 'saveKV', tab: p.tab, items: [item] }));
       DATA[p.tab] = res.data; closeModal(); toast('✓ ' + p.label.split(' (')[0] + ' হিসেবে বসানো হয়েছে'); after && after();
+      if (p.key === 'Hero Tall Photo') makeCutout(r.Image, after);
     });
+  }
+
+  /* ───────── Automatic background removal for the big home photo ───────── */
+  function loadBg() {
+    if (window.BgRemove) return Promise.resolve();
+    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'assets/js/bgremove.js?v=1'; s.onload = res; s.onerror = () => rej(new Error('bgremove.js লোড হয়নি')); document.head.appendChild(s); });
+  }
+  async function photoBlob(url) {
+    if (/^(data:|blob:)/.test(url) || !C.driveId(url)) { const r = await fetch(url); if (r.ok) return await r.blob(); }
+    try { const r = await fetch(imgUrl(url, 1600), { mode: 'cors' }); if (r.ok) return await r.blob(); } catch (e) {}
+    try {
+      const r = await api({ action: 'fileData', fileId: C.driveId(url) });
+      const bin = atob(r.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return new Blob([u8], { type: r.mimeType || 'image/jpeg' });
+    } catch (e) { return null; }
+  }
+  async function makeCutout(url, after) {
+    openModal('<div class="modal-box pm-box"><div class="ed-head"><h3>ব্যাকগ্রাউন্ড মুছে দিচ্ছি…</h3><button class="icon-btn" data-close style="background:var(--surface-2);color:var(--text)">' + icon('x') + '</button></div>' +
+      '<div class="modal-body" id="cutBody"><p id="cutMsg" style="color:var(--muted)">ছবি পড়ছি…</p><div class="cut-bar"><i id="cutBar"></i></div>' +
+      '<p style="color:var(--muted);font-size:13px;margin-top:10px">প্রথমবার একটা ফ্রি মডেল (~৪৪ MB) নামবে, পরেরবার থেকে দ্রুত হবে। সব কাজ আপনার ফোন/কম্পিউটারের ভিতরেই হয়, ছবি কোথাও পাঠানো হয় না।</p></div></div>');
+    const m = $('#modal'); let stop = false;
+    $$('[data-close]', m).forEach(b => b.onclick = () => { stop = true; closeModal(); });
+    const msg = (t) => { const e = $('#cutMsg'); if (e) e.textContent = t; };
+    const bar = (v) => { const e = $('#cutBar'); if (e) e.style.width = Math.round(v * 100) + '%'; };
+    const run = async (blob) => {
+      try {
+        await loadBg();
+        const out = await window.BgRemove.removeBackground(blob, (stage, v) => {
+          if (stage === 'model') { msg('মডেল নামছে… ' + Math.round(v * 100) + '%'); bar(v * .8); } else { msg('ব্যাকগ্রাউন্ড মুছছি…'); bar(.8 + v * .2); }
+        });
+        if (stop) return;
+        $('#cutBody').innerHTML = '<div class="cut-prev"><img src="' + out.dataUrl + '" alt=""></div><p style="text-align:center;margin:12px 0">এভাবে ম্যাপের ভিতরে দেখাবে। ঠিক আছে?</p>' +
+          '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn btn-line btn-sm" id="cutNo">না, সাধারণ ছবিই থাকুক</button><button class="btn btn-gold btn-sm" id="cutYes">' + icon('check') + ' ঠিক আছে, বসাও</button></div>';
+        $('#cutNo').onclick = async (e) => { await busy(e.currentTarget, () => api({ action: 'saveKV', tab: 'settings', items: [{ key: 'Hero Cutout', value: '' }] })).then(r => { DATA.settings = r.data; }); closeModal(); toast('সাধারণ ফ্রেমে ছবি দেখাবে'); after && after(); };
+        $('#cutYes').onclick = async (e) => {
+          await busy(e.currentTarget, async () => {
+            const up = await api({ action: 'upload', folder: 'profile', name: 'hero-cutout-' + Date.now() + '.png', mimeType: 'image/png', data: out.dataUrl.split(',')[1], dataUrl: C.DEMO ? out.dataUrl : undefined, isPublic: true });
+            const r = await api({ action: 'saveKV', tab: 'settings', items: [{ key: 'Hero Cutout', value: up.url }] }); DATA.settings = r.data;
+          });
+          closeModal(); toast('✓ ম্যাপের ভিতরে আপনার ছবি বসানো হয়েছে'); after && after();
+        };
+      } catch (err) {
+        if (stop) return;
+        $('#cutBody').innerHTML = '<p>ব্যাকগ্রাউন্ড মুছতে পারিনি: ' + esc(err.message || String(err)) + '</p><p style="color:var(--muted)">ছবিটা আপাতত সাধারণ ফ্রেমে দেখাবে। পরে আবার চেষ্টা করতে পারেন, অথবা Design & Settings-এ “বড় ছবির ব্যাকগ্রাউন্ড-ছাড়া রূপ”-এ নিজের PNG দিতে পারেন।</p>' +
+          '<div style="text-align:right"><button class="btn btn-gold btn-sm" data-close>ঠিক আছে</button></div>';
+        $$('[data-close]', m).forEach(b => b.onclick = closeModal);
+        try { const r = await api({ action: 'saveKV', tab: 'settings', items: [{ key: 'Hero Cutout', value: '' }] }); DATA.settings = r.data; } catch (e2) {}
+      }
+    };
+    const blob = await photoBlob(url);
+    if (stop) return;
+    if (blob) return run(blob);
+    msg('ছবিটা সরাসরি পড়া গেল না। ফোন/কম্পিউটার থেকে এই একই ছবিটা বেছে দিন:');
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.style.marginTop = '10px';
+    $('#cutBody').insertBefore(inp, $('#cutBody').children[1]);
+    inp.onchange = () => { if (inp.files[0]) { msg('শুরু করছি…'); inp.remove(); run(inp.files[0]); } };
   }
 
   /* ───────── Field components ───────── */
@@ -622,8 +679,12 @@
     }).filter(Boolean);
     $('#kvSave').addEventListener('click', async (e) => {
       const items = comps.map(c => ({ key: c.f.k, value: c.get(), status: c.pub ? c.pub() : undefined }));
+      const oldTall = tab === 'settings' ? String((find('Hero Tall Photo') || {}).Value || '') : '';
+      const newTall = (items.find(i => i.key === 'Hero Tall Photo') || {}).value || '';
+      const cutChanged = (items.find(i => i.key === 'Hero Cutout') || {}).value !== String((find('Hero Cutout') || {}).Value || '');
       const res = await busy(e.currentTarget, () => api({ action: 'saveKV', tab, items }));
       DATA[tab] = res.data; toast('সেভ হয়েছে ✓ ওয়েবসাইটে আপডেট হয়ে যাবে');
+      if (tab === 'settings' && newTall && newTall !== oldTall && !cutChanged) makeCutout(newTall, () => go());
     });
   }
   function personal(el) {

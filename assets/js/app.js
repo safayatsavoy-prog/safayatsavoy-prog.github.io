@@ -484,16 +484,26 @@
       .filter(a => a.length >= 3 && !isNaN(parseFloat(a[1])) && !isNaN(parseFloat(a[2]))).map(a => ({ n: a[0], lat: parseFloat(a[1]), lon: parseFloat(a[2]) }));
   }
   const mapXY = (lon, lat) => [((lon - 88) * 100).toFixed(1), ((26.75 - lat) * 107).toFixed(1)];
-  function bdMap() {
+  function bdMap(filled) {
     const d = 'M' + BD_OUTLINE.map(p => mapXY(p[0], p[1]).join(',')).join('L') + 'Z';
     const pl = mapPlaces();
-    return '<svg class="bd-map" viewBox="-10 -10 480 680" aria-hidden="true"><defs><radialGradient id="pg"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient></defs>' +
+    return '<svg class="bd-map' + (filled ? ' filled' : '') + '" viewBox="-10 -10 480 680" aria-hidden="true"><defs><radialGradient id="pg"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="landG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a56b8" stop-opacity=".75"/><stop offset=".55" stop-color="#10306f" stop-opacity=".85"/><stop offset="1" stop-color="#b8860b" stop-opacity=".45"/></linearGradient>' +
+      '<pattern id="landDots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#ffd54a" fill-opacity=".22"/></pattern></defs>' +
+      (filled ? '<path class="bd-fill" d="' + d + '"/><path class="bd-dots" d="' + d + '"/>' : '') +
       '<path class="bd-land" d="' + d + '"/>' +
       pl.map((p, i) => { const [x, y] = mapXY(p.lon, p.lat); return '<g class="bd-pl" style="--d:' + ((i * 0.37) % 3).toFixed(2) + 's"><circle class="halo" cx="' + x + '" cy="' + y + '" r="14" fill="url(#pg)"/><circle class="dot" cx="' + x + '" cy="' + y + '" r="3.4"/><title>' + esc(p.n) + '</title></g>'; }).join('') + '</svg>';
   }
   const FLAG = '<svg viewBox="0 0 50 30" aria-hidden="true"><rect width="50" height="30" fill="#006a4e"/><circle cx="22.5" cy="15" r="9" fill="#f42a41"/></svg>';
   function heroStage(photos) {
     const word = S['Hero Big Word'] == null || S['Hero Big Word'] === '' ? 'SALES' : S['Hero Big Word'];
+    const cut = S['Hero Cutout'];
+    if (cut) return '<div class="hero-figure stage in-map">' +
+      (word ? '<div class="big-word" aria-hidden="true">' + esc(word) + '</div>' : '') +
+      bdMap(true) +
+      '<div class="me-glow"></div>' + img(cut, 1000, P['Full Name'], 'cutout', ' fetchpriority="high"') +
+      (yes(S['Show Flag']) ? '<div class="bd-flag" title="Bangladesh">' + FLAG + '<span class="pole"></span></div>' : '') +
+      '</div>';
     return '<div class="hero-figure stage">' +
       (yes(S['Show Map']) ? bdMap() : '') +
       (word ? '<div class="big-word" aria-hidden="true">' + esc(word) + '</div>' : '') +

@@ -162,3 +162,7 @@ body.admin { font-family: "Hind Siliguri", var(--font); }
 .pm-opt span { flex: 1; }
 .pm-opt em { font-style: normal; font-size: 12px; color: var(--gold); display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
 .pm-opt.on { border-color: var(--gold); background: rgba(var(--gold-rgb), .1); }
+.cut-bar { height: 8px; border-radius: 8px; background: var(--surface-2); overflow: hidden; margin-top: 8px; }
+.cut-bar i { display: block; height: 100%; width: 3%; background: linear-gradient(90deg, #b8860b, var(--gold)); transition: width .3s; }
+.cut-prev { display: grid; place-items: center; padding: 14px; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #1c3f8f, #071433); }
+.cut-prev img { max-height: 300px; max-width: 100%; }

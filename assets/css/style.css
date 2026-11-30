@@ -883,3 +883,19 @@ i.professional { background: #4f7dff; } i.market { background: var(--gold); } i.
 .step .tread { position: absolute; left: 0; right: 0; bottom: 12px; height: 8px; border-radius: 0 0 10px 10px; background: linear-gradient(90deg, #8a6400, var(--gold), #ffe9a3, var(--gold), #8a6400); background-size: 200% 100%; animation: sk 6s linear infinite; box-shadow: 0 6px 16px -4px rgba(var(--gold-rgb), .7); }
 .step-no { position: absolute; z-index: 2; left: -14px; top: -12px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #1a1300; background: radial-gradient(circle at 30% 30%, #fff3c4, var(--gold)); box-shadow: 0 4px 12px rgba(0,0,0,.4); }
 @media (max-width: 760px) { .stairs { --stepx: 3.5%; } .step-card { padding: 18px 14px 16px 18px; } .step .exp-row { flex-direction: column; gap: 12px; } }
+
+/* Hero: me standing inside the map (photo with background removed) */
+.stage.in-map { aspect-ratio: 480/680; width: min(100%, 440px); }
+.in-map .bd-map { left: 0; top: 0; width: 100%; height: 100%; }
+.bd-map.filled .bd-fill { fill: url(#landG); filter: drop-shadow(0 0 18px rgba(var(--gold-rgb), .35)); }
+.bd-map.filled .bd-dots { fill: url(#landDots); }
+.bd-map.filled .bd-land { fill: none; stroke: rgba(var(--gold-rgb), .9); stroke-width: 3; filter: drop-shadow(0 0 8px rgba(var(--gold-rgb), .8)); animation: landGlow 3.5s ease-in-out infinite; }
+@keyframes landGlow { 0%, 100% { stroke-opacity: .65; } 50% { stroke-opacity: 1; } }
+.in-map .cutout { position: absolute; left: 34%; bottom: 1%; height: 87%; width: auto; transform: translateX(-50%); z-index: 1;
+  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .55)) drop-shadow(0 0 1px rgba(255, 230, 150, .6));
+  -webkit-mask-image: linear-gradient(#000 94%, transparent); mask-image: linear-gradient(#000 94%, transparent); animation: meIn 1s ease-out both; }
+@keyframes meIn { from { opacity: 0; transform: translate(-50%, 18px); } }
+.me-glow { position: absolute; left: 34%; bottom: 0; width: 46%; height: 7%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--gold-rgb), .75), transparent); filter: blur(4px); z-index: 0; }
+.in-map .big-word { top: 2%; right: -4%; z-index: -3; }
+.in-map .bd-flag { bottom: 6%; right: 6%; }
+@media (max-width: 760px) { .stage.in-map { width: min(86vw, 380px); } }

@@ -289,6 +289,7 @@
     { k: 'Default Theme', label: 'ডিফল্ট মোড', type: 'select', options: ['dark', 'light'] },
     { section: 'হোম পেজ' },
     { k: 'Hero Tall Photo', label: 'হোম পেজের প্রথম বড় (লম্বা) ছবি — খালি থাকলে প্রোফাইল ছবি', type: 'image', folder: 'profile' },
+    { k: 'Hero Cutout', label: 'বড় ছবির ব্যাকগ্রাউন্ড-ছাড়া রূপ (PNG) — বড় ছবি বদলালে নিজে থেকে তৈরি হয়', type: 'image', folder: 'profile' },
     { k: 'Hero Big Word', label: 'ছবির পেছনের বড় লেখা (যেমন SALES)' },
     { k: 'Show Map', label: 'ছবির পেছনে বাংলাদেশের ম্যাপ (কাজের জায়গাগুলো জ্বলবে)', type: 'yesno' },
     { k: 'Map Places', label: 'ম্যাপে জ্বলবে যে জায়গাগুলো — প্রতি লাইনে: নাম | latitude | longitude', type: 'textarea' },
@@ -766,9 +767,9 @@
     const c = document.createElement('canvas');
     c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    const keepPng = file.type === 'image/png'; // PNG keeps its transparent background
+    if (!keepPng) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); }
     ctx.drawImage(img, 0, 0, c.width, c.height);
-    const keepPng = file.type === 'image/png' && file.size < 400000;
     const type = keepPng ? 'image/png' : 'image/jpeg';
     const out = c.toDataURL(type, quality || 0.85);
     const name = file.name.replace(/\.[^.]+$/, '') + (keepPng ? '.png' : '.jpg');

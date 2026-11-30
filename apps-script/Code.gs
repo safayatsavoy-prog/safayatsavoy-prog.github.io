@@ -142,6 +142,7 @@ function doPost(e) {
       case 'saveKV':         return json_(withLock_(function () { return saveKV_(body.tab, body.items); }));
       case 'upload':         return json_(upload_(body));
       case 'setFilePublic':  return json_(setFilePublic_(body.fileId, body.isPublic));
+      case 'fileData':       return json_(fileData_(body.fileId));
       case 'backup':         return json_(createBackup_());
       case 'changePassword': return json_(changePassword_(body.oldPassword, body.newPassword));
       case 'setAccessPassword': return json_(setAccessPassword_(body.newPassword));
@@ -500,6 +501,13 @@ function upload_(body) {
   const file = getFolder_(body.folder).createFile(Utilities.newBlob(bytes, body.mimeType || 'application/octet-stream', name));
   if (body.isPublic !== false) file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { ok: true, id: file.getId(), url: 'https://drive.google.com/file/d/' + file.getId() + '/view', name: name, isPublic: body.isPublic !== false };
+}
+/* Admin only: give a photo's bytes to the Admin Panel (used to remove its background in the browser). */
+function fileData_(fileId) {
+  const m = String(fileId || '').match(/[-\w]{25,}/);
+  const blob = DriveApp.getFileById(m ? m[0] : fileId).getBlob();
+  if (blob.getBytes().length > 15 * 1024 * 1024) throw new Error('Photo too large');
+  return { ok: true, mimeType: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) };
 }
 function setFilePublic_(fileId, isPublic) {
   const m = String(fileId || '').match(/[-\w]{25,}/);
