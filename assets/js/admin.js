@@ -153,8 +153,8 @@
     const visitsHtml = '<div class="h-row" style="margin-top:4px"><h3>' + icon('chart') + ' ভিজিটর</h3></div><div class="kpis visits">' +
       [['আজ', days[dk(0)] || 0], ['৭ দিনে', week], ['৩০ দিনে', month], ['মোট', v.total || 0]].map(x => '<div class="card kpi"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>').join('') +
       '<div class="card kpi spark"><div class="sp-bars">' + spark.map(n => '<i style="height:' + Math.max(4, n / mx * 100) + '%" title="' + n + '"></i>').join('') + '</div><span>শেষ ১৪ দিন</span></div></div>';
-    const oldBackend = !C.DEMO && DATA.backendVersion !== 2;
-    el.innerHTML = (oldBackend ? '<div class="demo-note" style="border-color:#ff5c7a">' + icon('help') + ' <b>Apps Script আপডেট করা বাকি।</b> নতুন অংশগুলো (Menus, My Apps, Videos, Products, Testimonials, ভিজিটর গণনা, ইমেইল নোটিফিকেশন) সেভ করতে Code.gs আপডেট করুন। <a href="#help" style="color:var(--gold)">কীভাবে →</a></div>' : '') +
+    const oldBackend = !C.DEMO && (DATA.backendVersion || 0) < 4;
+    el.innerHTML = (oldBackend ? '<div class="demo-note" style="border-color:#ff5c7a">' + icon('help') + ' <b>Apps Script আপডেট করা বাকি।</b> ভিজিটর কোন এলাকা থেকে এসেছে আর বের হওয়ার সময়ের রেটিং জমা রাখতে GitHub থেকে নতুন Code.gs বসিয়ে Deploy → New version দিন। <a href="#help" style="color:var(--gold)">কীভাবে →</a></div>' : '') +
       '<h2 style="margin-bottom:4px">স্বাগতম, ' + esc((P['Full Name'] || '').split(' ').slice(-1)[0] || '') + ' 👋</h2><p style="color:var(--muted)">এখান থেকে আপনার ওয়েবসাইটের সব তথ্য, ছবি, লেখা ও ডিজাইন নিয়ন্ত্রণ করতে পারবেন।</p>' +
       '<div class="quick-actions">' +
       '<a class="btn btn-gold btn-sm" href="#sec/blog" data-new="blog">' + icon('plus') + ' নতুন ব্লগ</a>' +
@@ -165,13 +165,33 @@
       '<a class="btn btn-line btn-sm" href="#personal">' + icon('user') + ' প্রোফাইল এডিট</a></div>' +
       (unread() ? '<a class="card card-pad" href="#messages" style="display:flex;gap:12px;align-items:center;margin-bottom:18px;border-color:rgba(var(--gold-rgb),.5)">' + icon('inbox') + '<b>' + unread() + ' টি নতুন মেসেজ</b> এসেছে <span class="link-more" style="margin-left:auto">দেখুন ' + icon('arrow') + '</span></a>' : '') +
       (drafts ? '<p style="color:var(--muted)">' + icon('eyeoff') + ' ' + drafts + ' টি আইটেম Draft অবস্থায় আছে (ওয়েবসাইটে দেখা যাচ্ছে না)।</p>' : '') +
-      visitsHtml + '<div class="h-row" style="margin-top:26px"><h3>কনটেন্ট (Published / মোট)</h3></div><div class="kpis">' + kpi + '</div>' +
+      visitsHtml + visitorInsights() + '<div class="h-row" style="margin-top:26px"><h3>কনটেন্ট (Published / মোট)</h3></div><div class="kpis">' + kpi + '</div>' +
       '<div class="h-row" style="margin-top:28px"><h3>আপনার নিজের ফাইল ও ডেটা</h3></div><div class="grid g3">' +
       linkCard('index.html', 'eye', 'Live Website', 'ভিজিটররা যা দেখে') +
       linkCard(DATA.sheetUrl || C.CFG.SHEET_URL, 'db', 'Master Google Sheet', 'সব তথ্যের মূল ডেটাবেস') +
       linkCard(DATA.rootUrl || C.CFG.DRIVE_URL, 'file', 'Google Drive: My Website', 'সব ছবি ও ডকুমেন্ট') + '</div>';
     $$('[data-new]', el).forEach(a => a.addEventListener('click', () => setTimeout(() => openEditor(a.dataset.new, null), 50)));
     $$('[data-bulk]', el).forEach(a => a.addEventListener('click', () => setTimeout(() => bulkUpload(), 50)));
+  }
+  /* Where visitors came from, and the star ratings they left */
+  function visitorInsights() {
+    const log = (DATA.visitLog || []).slice().reverse(), rt = (DATA.ratings || []).slice().reverse();
+    const since = (d) => { const t = Date.parse(String(d).replace(' ', 'T')); return isNaN(t) ? 1e9 : (Date.now() - t) / 864e5; };
+    const areas = {};
+    log.filter(v => since(v.Time) <= 30).forEach(v => { const k = [v.Area, v.Country && v.Country !== 'Bangladesh' ? v.Country : ''].filter(Boolean).join(', ') || 'অজানা'; areas[k] = (areas[k] || 0) + 1; });
+    const top = Object.keys(areas).sort((a, b) => areas[b] - areas[a]).slice(0, 12), mx = Math.max(1, ...top.map(k => areas[k]));
+    const stars = rt.map(r => +r.Stars || 0).filter(Boolean), avg = stars.length ? (stars.reduce((a, b) => a + b, 0) / stars.length) : 0;
+    const starTxt = (n) => '★★★★★'.slice(0, n) + '<span style="opacity:.3">' + '★★★★★'.slice(n) + '</span>';
+    return '<div class="grid g2 insights" style="margin-top:18px">' +
+      '<div class="card card-pad"><h4 style="margin:0 0 10px">' + icon('pin') + ' কোন এলাকা থেকে এসেছে <small style="color:var(--muted);font-weight:400">(শেষ ৩০ দিন)</small></h4>' +
+      (top.length ? top.map(k => '<div class="area-bar"><span>' + esc(k) + '</span><i style="width:' + Math.max(6, areas[k] / mx * 100) + '%"></i><b>' + areas[k] + '</b></div>').join('') : '<p style="color:var(--muted)">এখনো তথ্য নেই।</p>') +
+      '<p style="color:var(--muted);font-size:12px;margin:10px 0 0">ইন্টারনেট সংযোগ থেকে মোটামুটি শহর/জেলা বোঝা যায়; মোবাইল ডেটায় অনেক সময় “Dhaka” দেখায়।</p></div>' +
+      '<div class="card card-pad"><h4 style="margin:0 0 10px">' + icon('star') + ' ভিজিটরদের রেটিং</h4>' +
+      (stars.length ? '<div class="rating-big"><b>' + avg.toFixed(1) + '</b><span class="st">' + starTxt(Math.round(avg)) + '</span><small>' + stars.length + ' জন রেটিং দিয়েছেন</small></div>' : '<p style="color:var(--muted)">এখনো কেউ রেটিং দেননি।</p>') +
+      (rt.length ? '<div class="mini-list">' + rt.slice(0, 15).map(r => '<div><span class="st">' + starTxt(+r.Stars || 0) + '</span> <small>' + esc(r.Time) + (r.Area ? ' · ' + esc(r.Area) : '') + '</small>' + (r.Email ? '<br><a href="mailto:' + esc(r.Email) + '">' + esc(r.Email) + '</a>' : '') + '</div>').join('') + '</div>' : '') + '</div>' +
+      '<div class="card card-pad" style="grid-column:1/-1"><h4 style="margin:0 0 10px">' + icon('eye') + ' সাম্প্রতিক ভিজিট</h4>' +
+      (log.length ? '<div class="table-wrap"><table class="visits-table"><thead><tr><th>সময়</th><th>এলাকা</th><th>ডিভাইস</th><th>কোথা থেকে</th></tr></thead><tbody>' +
+        log.slice(0, 40).map(v => '<tr><td>' + esc(v.Time) + '</td><td>' + esc([v.Area, v.Region && v.Region !== v.Area ? v.Region : ''].filter(Boolean).join(', ') || '—') + '</td><td>' + esc(v.Device || '') + '</td><td>' + esc(v['Came From'] || '') + '</td></tr>').join('') + '</tbody></table></div>' : '<p style="color:var(--muted)">নতুন Code.gs বসানোর পর থেকে এখানে প্রতিটা ভিজিট দেখাবে।</p>') + '</div></div>';
   }
   const linkCard = (href, ic, t, s) => '<a class="card card-pad" target="_blank" rel="noopener" href="' + esc(href) + '" style="display:flex;gap:14px;align-items:center">' +
     '<span class="ic-wrap" style="width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--gold-soft);color:var(--gold)">' + icon(ic) + '</span><span><b style="display:block;color:var(--heading)">' + t + '</b><small style="color:var(--muted)">' + s + '</small></span>' + icon('ext', '') + '</a>';

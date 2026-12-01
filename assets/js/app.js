@@ -31,7 +31,30 @@
       if (!cached) $('#main').innerHTML = '<div class="container empty">' + icon('globe') + '<h3>Could not load the website data</h3><p>Please check your internet connection and refresh the page.</p></div>';
     }
     hideSplash();
-    if (!store.get('sh_hit', true)) { store.set('sh_hit', '1', true); C.apiPost({ action: 'hit' }).catch(() => {}); }
+    if (!store.get('sh_hit', true)) {
+      store.set('sh_hit', '1', true);
+      // count the visit with the approximate area only (city / region from the internet connection)
+      visitorLoc().catch(() => ({})).then(l => {
+        l = l || {};
+        const ua = navigator.userAgent || '';
+        const device = /iPad|Tablet/i.test(ua) ? 'Tablet' : /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : 'Computer';
+        let ref = ''; try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
+        if (/[?&]wa\b/i.test(location.search)) ref = ref || 'WhatsApp';
+        C.apiPost({ action: 'hit', area: l.city || '', region: l.region || '', country: l.country || '', device, ref: ref || 'Direct', page: location.hash || '/' }).catch(() => {});
+      });
+    }
+  }
+  let LOC_P = null;
+  function visitorLoc() {
+    if (!LOC_P) LOC_P = (async () => {
+      let loc = null; try { loc = JSON.parse(store.get('sh_loc2', true) || 'null'); } catch (e) {}
+      if (loc) return loc;
+      const g = await (await fetch('https://get.geojs.io/v1/ip/geo.json')).json();
+      loc = { lat: +g.latitude, lon: +g.longitude, city: g.city || g.region || '', region: g.region || '', country: g.country || '' };
+      store.set('sh_loc2', JSON.stringify(loc), true);
+      return loc;
+    })();
+    return LOC_P;
   }
   const stripTime = (d) => Object.assign({}, d, { updated: '' });
   function hideSplash() {
@@ -167,6 +190,15 @@
   const companyByName = (n) => companies().find(e => String(e.Company).trim().toLowerCase() === String(n || '').trim().toLowerCase());
   const sameCo = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase() && !!String(a || '').trim();
 
+  /* phone, WhatsApp and email at the bottom of every page */
+  function footContacts() {
+    const tel = (n) => String(n || '').replace(/[^\d+]/g, '');
+    const items = [];
+    if (P.Phone) items.push('<a href="tel:' + esc(tel(P.Phone)) + '">' + icon('phone') + '<span>' + esc(P.Phone) + '</span></a>');
+    if (P.WhatsApp) items.push('<a class="fc-wa" target="_blank" rel="noopener" href="' + esc(C.socialHref('whatsapp', P.WhatsApp)) + '">' + C.socialIcon('whatsapp') + '<span>' + esc(P.WhatsApp) + '</span></a>');
+    if (P.Email) items.push('<a href="mailto:' + esc(P.Email) + '">' + icon('mail') + '<span>' + esc(P.Email) + '</span></a>');
+    return items.length ? '<div class="foot-contacts">' + items.join('') + '</div>' : '';
+  }
   /* ───────── Header, footer, SEO ───────── */
   function renderChrome() {
     const useClock = yes(S['Header Clock']);
@@ -201,7 +233,7 @@
     qb.hidden = !q;
     qb.innerHTML = q ? '<div class="container"><div class="q">' + icon('quote') + esc(q) + '</div><div style="display:flex;gap:10px;flex-wrap:wrap">' +
       '<button class="btn btn-ghost btn-sm" data-share>' + icon('share') + ' ' + esc(t('shareProfile')) + '</button>' +
-      '<a class="btn btn-gold btn-sm" href="#/contact">' + esc(t('getInTouch')) + ' ' + icon('arrow') + '</a></div></div>' : '';
+      '<a class="btn btn-gold btn-sm" href="#/contact">' + icon('send') + ' ' + esc(LANG === 'bn' ? 'মেসেজ পাঠান' : 'Send a message') + '</a></div>' + footContacts() + '</div>' : '';
     const soc = socialsHtml();
     $('#footer').innerHTML = '<div class="container"><span>© ' + new Date().getFullYear() + ' ' + esc(P['Full Name'] || '') + '. All Rights Reserved.</span>' +
       (yes(S['Show Date Time']) ? '<span class="clock" id="clock"></span>' : '') +
@@ -281,8 +313,7 @@
     if (yes(S['Weather Auto Location'])) {
       // approximate place of the visitor from their internet connection (no permission popup)
       try {
-        let loc = JSON.parse(store.get('sh_loc', true) || 'null');
-        if (!loc) { const r0 = await fetch('https://get.geojs.io/v1/ip/geo.json'); const g = await r0.json(); loc = { lat: +g.latitude, lon: +g.longitude, city: g.city || g.region || '' }; store.set('sh_loc', JSON.stringify(loc), true); }
+        const loc = await visitorLoc();
         if (isFinite(loc.lat) && isFinite(loc.lon)) { lat = loc.lat; lon = loc.lon; if (loc.city) WX_PLACE = loc.city; }
       } catch (e) {}
     }
@@ -538,11 +569,13 @@
   function mapHead() {
     const word = S['Hero Big Word'] == null || S['Hero Big Word'] === '' ? 'Bangladesh' : S['Hero Big Word'];
     const cos = []; C.sortRows(rows('experience'), 'Start Date').forEach(e => { if (e.Company && !cos.some(c => c.Company === e.Company)) cos.push(e); });
+    // each company as a small gold badge: its own logo (uploaded in Admin → Experience) turned gold, otherwise its name in gold letters
     const logos = yes(S['Show Company Logos']) ? cos.map(e => {
-      const h = hostOf(e['Company Website']), nm = String(e.Company).replace(/\s*\(.*$/, '');
-      const letter = esc(nm.charAt(0).toUpperCase());
-      const im = e['Company Logo'] ? img(e['Company Logo'], 120, nm) : (h ? '<img src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(h) + '&sz=128" alt="" loading="lazy" onload="if(this.naturalWidth<=16)this.remove()" onerror="this.remove()">' : '');
-      return '<span class="mh-logo" title="' + esc(nm) + '"><b>' + letter + '</b>' + im + '</span>';
+      const nm = String(e.Company).replace(/\s*[(–].*$/, '').replace(/\b(Limited|Ltd\.?|Factory|Group of Industries|Food & Beverage|Beverages)\b/gi, '').replace(/\s+/g, ' ').trim();
+      const w = nm.split(' ');
+      const short = String(e['Short Name'] || (/^city$/i.test(w[0]) ? w.slice(0, 2).join(' ') : w[0]));
+      return '<span class="mh-logo' + (e['Company Logo'] ? ' has-img' : '') + '" title="' + esc(e.Company) + '">' +
+        (e['Company Logo'] ? img(e['Company Logo'], 240, short) : '<b>' + esc(short) + '</b>') + '</span>';
     }).join('') : '';
     if (!word && !logos) return '';
     return '<div class="map-head">' + (word ? '<div class="mh-title">' + esc(word) + '</div>' : '') + '<i class="mh-line"></i>' + (logos ? '<div class="mh-logos">' + logos + '</div>' : '') + '</div>';
@@ -589,10 +622,12 @@
   let MOMENTS = [];
   function momentsStrip() {
     if (!yes(S['Show Moments Strip']) || !menuFor('gallery')) return '';
-    const g = specialFirst(C.sortRows(rows('gallery').filter(x => x.Image), 'Date')).slice(0, 24);
+    // only ★ special photos move here; all photos are inside the Gallery
+    let g = C.sortRows(rows('gallery').filter(x => x.Image && isSpecial(x)), 'Date').slice(0, 24);
+    if (!g.length) return '';
     MOMENTS = g;
-    if (g.length < 3) return '';
-    const one = g.map((x, i) => '<button class="mo' + (isSpecial(x) ? ' special' : '') + '" data-mo="' + i + '" aria-label="' + esc(x.Title || 'Photo') + '">' + img(x.Image, 500, x.Title) + (isSpecial(x) ? '<span class="sp-badge">' + icon('star') + '</span>' : '') + '</button>').join('');
+    while (g.length < 6) g = g.concat(MOMENTS);
+    const one = g.map((x, i) => '<button class="mo' + (isSpecial(x) ? ' special' : '') + '" data-mo="' + (i % MOMENTS.length) + '" aria-label="' + esc(x.Title || 'Photo') + '">' + img(x.Image, 500, x.Title) + (isSpecial(x) ? '<span class="sp-badge">' + icon('star') + '</span>' : '') + '</button>').join('');
     return '<section class="moments"><div class="container strip-head"><h3>' + icon('image') + ' ' + esc(LANG === 'bn' ? 'মুহূর্তগুলো' : 'Moments') + '</h3><a class="link-more" href="#/gallery">' + esc(t('viewAll')) + ' ' + icon('arrow') + '</a></div>' +
       '<div class="marquee mo-marquee" style="--n:' + g.length + '"><div class="mq-track">' + one + one + '</div></div></section>';
   }
@@ -1396,12 +1431,32 @@
     if ($('#modal').classList.contains('open') && !$('#modal').classList.contains('exit')) { closeModal(); history.pushState({ sh: 'guard' }, '', location.href); return; }
     history.pushState({ sh: 'guard' }, '', location.href);
     const bn = LANG === 'bn';
-    openModal('<div class="modal-body exit-box">' + icon('logout') + '<h2>' + (bn ? 'আপনি কি বের হতে চান?' : 'Do you want to leave?') + '</h2>' +
+    openModal('<div class="modal-body exit-box">' +
+      '<div class="rate-box"><b>' + (bn ? 'আমার ওয়েবসাইট কেমন লাগল?' : 'How did you like my website?') + '</b><div class="stars" id="exStars">' +
+      [1, 2, 3, 4, 5].map(n => '<button type="button" data-s="' + n + '" aria-label="' + n + ' star">' + icon('star') + '</button>').join('') + '</div>' +
+      '<input type="email" id="exMail" inputmode="email" autocomplete="email" placeholder="' + (bn ? 'আপনার ইমেইল (ইচ্ছা হলে)' : 'Your email (optional)') + '"></div>' +
+      icon('logout') + '<h2>' + (bn ? 'আপনি কি বের হতে চান?' : 'Do you want to leave?') + '</h2>' +
       '<p>' + (bn ? 'আমার ওয়েবসাইটে আসার জন্য ধন্যবাদ।' : 'Thank you for visiting my website.') + '</p>' +
       '<div class="exit-btns"><button class="btn btn-line" id="exNo">' + (bn ? 'না, থাকব' : 'No, stay') + '</button><button class="btn btn-gold" id="exYes">' + (bn ? 'হ্যাঁ, বের হব' : 'Yes, leave') + '</button></div></div>', 'exit-modal');
     $('#modal').classList.add('exit');
-    $('#exNo').onclick = () => { $('#modal').classList.remove('exit'); closeModal(); };
+    let stars = 0;
+    $$('#exStars [data-s]').forEach(b => b.onclick = () => { stars = +b.dataset.s; $$('#exStars [data-s]').forEach(x => x.classList.toggle('on', +x.dataset.s <= stars)); });
+    const sendRating = () => {
+      const email = (($('#exMail') || {}).value || '').trim();
+      if ((!stars && !email) || store.get('sh_rated', true)) return false;
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return false;
+      store.set('sh_rated', '1', true);
+      let area = ''; try { area = (JSON.parse(store.get('sh_loc2', true) || 'null') || {}).city || ''; } catch (e) {}
+      const body = { action: 'rate', stars, email, area };
+      if (C.DEMO) { C.apiPost(body).catch(() => {}); return true; }
+      // sendBeacon keeps working while the page closes
+      try { if (navigator.sendBeacon && navigator.sendBeacon(C.CFG.API_URL, new Blob([JSON.stringify(body)], { type: 'text/plain' }))) return true; } catch (e) {}
+      fetch(C.CFG.API_URL, { method: 'POST', body: JSON.stringify(body), keepalive: true }).catch(() => {});
+      return true;
+    };
+    $('#exNo').onclick = () => { if (sendRating()) toast(bn ? 'ধন্যবাদ! ❤' : 'Thank you! ❤'); $('#modal').classList.remove('exit'); closeModal(); };
     $('#exYes').onclick = () => {
+      sendRating();
       leaving = true; $('#modal').classList.remove('exit'); closeModal();
       const before = location.href;
       history.go(-2);

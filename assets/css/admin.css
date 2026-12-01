@@ -166,3 +166,15 @@ body.admin { font-family: "Hind Siliguri", var(--font); }
 .cut-bar i { display: block; height: 100%; width: 3%; background: linear-gradient(90deg, #b8860b, var(--gold)); transition: width .3s; }
 .cut-prev { display: grid; place-items: center; padding: 14px; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #1c3f8f, #071433); }
 .cut-prev img { max-height: 300px; max-width: 100%; }
+.area-bar { display: grid; grid-template-columns: 1fr 1.2fr auto; align-items: center; gap: 8px; font-size: 13.5px; margin: 6px 0; }
+.area-bar i { display: block; height: 8px; border-radius: 6px; background: linear-gradient(90deg, #b8860b, var(--gold)); }
+.rating-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.rating-big b { font-size: 34px; color: var(--gold); }
+.st { color: var(--gold); letter-spacing: 1px; }
+.mini-list { display: grid; gap: 8px; max-height: 260px; overflow: auto; font-size: 13px; }
+.mini-list > div { padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.visits-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.visits-table th, .visits-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.table-wrap { overflow-x: auto; max-height: 360px; }
+.insights > .card { min-width: 0; }
+@media (max-width: 760px) { .insights { grid-template-columns: 1fr !important; } }

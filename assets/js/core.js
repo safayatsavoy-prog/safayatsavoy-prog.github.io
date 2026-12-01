@@ -39,7 +39,8 @@
         { k: 'Current Job', label: 'বর্তমানে এখানে কাজ করছি', type: 'yesno' },
         { k: 'Responsibilities', label: 'দায়িত্বসমূহ (প্রতিটি নতুন লাইনে)', type: 'textarea' },
         { k: 'Achievements', label: 'এই কোম্পানিতে অর্জনসমূহ (প্রতিটি নতুন লাইনে)', type: 'textarea' },
-        { k: 'Company Logo', label: 'কোম্পানির লোগো (খালি থাকলে ওয়েবসাইট থেকে নিজে আনবে)', type: 'image' },
+        { k: 'Company Logo', label: 'কোম্পানির লোগো (ম্যাপের উপরে সোনালি হয়ে দেখাবে; সাদা ব্যাকগ্রাউন্ডের লোগো সবচেয়ে ভালো)', type: 'image' },
+        { k: 'Short Name', label: 'ছোট নাম (লোগো না থাকলে ম্যাপের উপরে এটা সোনালি অক্ষরে দেখাবে, যেমন SAVOY)' },
         { section: 'কোম্পানির Details পাতা' },
         { k: 'Company About', label: 'কোম্পানির পরিচিতি', type: 'textarea' },
         { k: 'Company Website', label: 'কোম্পানির ওয়েবসাইট (https://...)' },
@@ -499,8 +500,9 @@
       d.messages.push({ ID: uid('msg'), Date: nowText(), Name: body.name, Email: body.email, Phone: body.phone, Subject: body.subject, Message: body.message, Read: 'No', Attachments: (body.files || []).map(f => f.name + ' (demo)').join('\n') });
       demoSave(d); return { ok: true };
     }
-    if (a === 'getAll') return { ok: true, data: Object.assign({ folders: {}, sheetUrl: CFG.SHEET_URL, rootUrl: CFG.DRIVE_URL, visits: d._visits || {}, likes: d._likes || {}, hasAccessPassword: !!d._access, hasAppPin: !!d._apppin, backendVersion: 3, appsMerged: d.apps }, d) };
-    if (a === 'hit') { const v = d._visits = d._visits || { total: 0, days: {} }; const day = new Date().toISOString().slice(0, 10); v.total++; v.days[day] = (v.days[day] || 0) + 1; demoSave(d); return { ok: true }; }
+    if (a === 'getAll') return { ok: true, data: Object.assign({ folders: {}, sheetUrl: CFG.SHEET_URL, rootUrl: CFG.DRIVE_URL, visits: d._visits || {}, likes: d._likes || {}, hasAccessPassword: !!d._access, hasAppPin: !!d._apppin, backendVersion: 4, appsMerged: d.apps, visitLog: d._vlog || [], ratings: d._ratings || [] }, d) };
+    if (a === 'hit') { const v = d._visits = d._visits || { total: 0, days: {} }; const day = new Date().toISOString().slice(0, 10); v.total++; v.days[day] = (v.days[day] || 0) + 1; (d._vlog = d._vlog || []).push({ Time: new Date().toISOString().slice(0, 16).replace('T', ' '), Area: body.area || '', Region: body.region || '', Country: body.country || '', Device: body.device || '', 'Came From': body.ref || '', Page: body.page || '' }); demoSave(d); return { ok: true }; }
+    if (a === 'rate') { (d._ratings = d._ratings || []).push({ Time: new Date().toISOString().slice(0, 16).replace('T', ' '), Stars: String(body.stars || ''), Email: body.email || '', Area: body.area || '', Comment: '' }); demoSave(d); return { ok: true }; }
     if (a === 'like') { const l = d._likes = d._likes || {}; l[body.id] = (l[body.id] || 0) + 1; demoSave(d); return { ok: true, likes: l[body.id] }; }
     if (a === 'setAppPin') { d._apppin = body.pin || ''; demoSave(d); return { ok: true }; }
     if (a === 'openApp') {

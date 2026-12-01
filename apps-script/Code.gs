@@ -129,7 +129,8 @@ function doPost(e) {
   try {
     if (a === 'login') return json_(login_(body.password));
     if (a === 'contact') return json_(saveContact_(body));
-    if (a === 'hit') return json_(hit_());
+    if (a === 'hit') return json_(hit_(body));
+    if (a === 'rate') return json_(rate_(body));
     if (a === 'like') return json_(like_(body.id));
     if (a === 'unlock') return json_(unlock_(body.password));
     if (a === 'openApp') return json_(openApp_(body.id, body.pin));
@@ -319,12 +320,14 @@ function getAllData_() {
   data.rootUrl = 'https://drive.google.com/drive/folders/' + ROOT_FOLDER_ID;
   const props = PropertiesService.getScriptProperties();
   data.visits = JSON.parse(props.getProperty('VISITS') || '{}');
+  data.visitLog = tailRows_('Visitors', 400);
+  data.ratings = tailRows_('Ratings', 400);
   data.appsMerged = getApps_();
   data.appsControlUrl = 'https://docs.google.com/spreadsheets/d/' + APPS_CONTROL_ID + '/edit';
   data.hasAppPin = !!props.getProperty('APPPIN_HASH');
   data.likes = JSON.parse(props.getProperty('LIKES') || '{}');
   data.hasAccessPassword = !!props.getProperty('ACCESS_HASH');
-  data.backendVersion = 2;
+  data.backendVersion = 4;
   return data;
 }
 
@@ -445,7 +448,8 @@ function openApp_(id, pin) {
 
 /* ───────────────────────── Visitors & likes ───────────────────────── */
 
-function hit_() {
+function hit_(body) {
+  body = body || {};
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(3000)) return { ok: true };
   try {
@@ -458,8 +462,46 @@ function hit_() {
     const keys = Object.keys(v.days).sort();
     while (keys.length > 120) delete v.days[keys.shift()];
     props.setProperty('VISITS', JSON.stringify(v));
+    if (!tooMany_('hits_burst', 600)) {
+      bump_('hits_burst');
+      // approximate area only (city/region from the visitor's internet connection); no IP address is stored
+      const clip = function (x, n) { return String(x || '').replace(/[<>=]/g, '').slice(0, n || 60); };
+      appendLog_('Visitors', ['Time', 'Area', 'Region', 'Country', 'Device', 'Came From', 'Page'],
+        [nowText_(), clip(body.area), clip(body.region), clip(body.country), clip(body.device, 20), clip(body.ref, 80), clip(body.page, 40)], 5000);
+    }
     return { ok: true };
   } finally { lock.releaseLock(); }
+}
+/* Star rating (and an optional email) given when a visitor leaves the website */
+function rate_(body) {
+  const stars = Math.max(0, Math.min(5, parseInt(body.stars, 10) || 0));
+  const email = String(body.email || '').trim().slice(0, 120);
+  if (!stars && !email) return { ok: false };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Bad email' };
+  if (tooMany_('rate_burst', 200)) return { ok: false };
+  bump_('rate_burst');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return { ok: false };
+  try {
+    const clip = function (x, n) { return String(x || '').replace(/^[=+\-@]/, "'").slice(0, n || 60); };
+    appendLog_('Ratings', ['Time', 'Stars', 'Email', 'Area', 'Comment'], [nowText_(), stars || '', clip(email, 120), clip(body.area), clip(body.comment, 300)], 5000);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function appendLog_(name, headers, row, maxRows) {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold'); sh.setFrozenRows(1); sh.getRange('A:Z').setNumberFormat('@'); }
+  sh.appendRow(row);
+  const extra = sh.getLastRow() - 1 - maxRows;
+  if (extra > 0) sh.deleteRows(2, extra);
+}
+function tailRows_(name, n) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(name);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const last = sh.getLastRow(), cols = sh.getLastColumn(), from = Math.max(2, last - n + 1);
+  const head = sh.getRange(1, 1, 1, cols).getDisplayValues()[0];
+  return sh.getRange(from, 1, last - from + 1, cols).getDisplayValues().map(function (r) { const o = {}; head.forEach(function (h, i) { o[h] = r[i]; }); return o; });
 }
 function like_(id) {
   id = String(id || '').slice(0, 40);
