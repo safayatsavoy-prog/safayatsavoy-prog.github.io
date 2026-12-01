@@ -216,20 +216,31 @@
       '<button class="btn btn-gold btn-sm" id="addBtn">' + icon('plus') + ' নতুন যোগ করুন</button></div></div>' +
       (k === 'apps' && DATA.appsControlUrl ? '<div class="demo-note">' + icon('apps') + ' <b>আপনার অ্যাপের তালিকা এখন সরাসরি <a target="_blank" rel="noopener" style="color:var(--gold)" href="' + esc(DATA.appsControlUrl) + '">Apps Control Register</a> থেকে আসে</b> (' + (DATA.appsMerged || []).length + 'টি অ্যাপ)। সেখানে নতুন অ্যাপ যোগ বা বদল করলে ওয়েবসাইটে নিজে থেকে চলে আসবে। “অ্যাক্সেস” ঘরে <b>লগইন লাগবে</b> থাকলে ওয়েবসাইটে অ্যাপটি লক দেখাবে, PIN ছাড়া খুলবে না; <b>সবার জন্য খোলা</b> থাকলে সবাই খুলতে পারবে। স্ট্যাটাস Active না হলে দেখাবে না। এখানে যোগ করলে শুধু বাড়তি অ্যাপ যোগ হবে, আর একই ID দিলে সেই অ্যাপে স্ক্রিনশট যোগ হবে। PIN সেট করুন <a href="#password" style="color:var(--gold)">Password</a> পাতায়।</div>' : '') +
       '<div class="list-tools"><label class="search">' + icon('search') + '<input id="lq" type="search" placeholder="খুঁজুন..." value="' + esc(st.q) + '"></label>' +
-      '<select id="lf"><option value="all">সব</option><option value="pub">Published</option><option value="draft">Draft</option></select></div><div class="rows" id="rows"></div>';
+      '<select id="lf"><option value="all">সব</option><option value="pub">Published</option><option value="draft">Draft</option></select></div>' +
+      (k === 'gallery' ? '<div class="gal-tabs" id="galTabs"></div>' : '') + '<div class="rows" id="rows"></div>';
     $('#lf').value = st.f;
+    st.v = st.v || 'all';
     const draw = () => {
       const q = st.q.toLowerCase();
-      const rows = C.sortRows(DATA[k] || [], s.dateField || 'Date').filter(r =>
+      let rows = C.sortRows(DATA[k] || [], s.dateField || 'Date').filter(r =>
         (st.f === 'all' || (st.f === 'pub' ? C.pub(r) : !C.pub(r))) && (!q || Object.values(r).join(' ').toLowerCase().includes(q)));
+      if (k === 'gallery') {
+        const all = DATA.gallery || [], nStar = all.filter(isStar).length, nAct = all.filter(r => actsWith(r.Image).length).length;
+        const tab = (v, ic, t, n) => '<button class="gal-tab' + (st.v === v ? ' on' : '') + '" data-v="' + v + '">' + icon(ic) + '<span>' + t + '</span><b>' + n + '</b></button>';
+        $('#galTabs').innerHTML = tab('all', 'image', 'সব ছবি', all.length) + tab('star', 'star', 'স্টার', nStar) + tab('act', 'briefcase', 'Activities', nAct);
+        if (st.v === 'star') rows = rows.filter(isStar);
+        if (st.v === 'act') rows = rows.filter(r => actsWith(r.Image).length);
+      }
       $('#rows').innerHTML = rows.length ? rows.map(r => {
         const sub = [r[s.subField], r[s.dateField] ? fmtDate(r[s.dateField]) : ''].filter(Boolean).join(' · ');
         const special = k === 'gallery' && String(r.Special || '').toLowerCase() === 'yes';
-        const uses = k === 'gallery' ? photoUses(r.Image) : [];
+        const uses = k === 'gallery' ? photoUses(r.Image).concat(actsWith(r.Image).map(a => 'Activity: ' + a.title)) : [];
         return '<div class="card row' + (k === 'gallery' ? ' photo-row' : '') + '" data-id="' + esc(r.ID) + '"><div class="th' + (special ? ' special' : '') + '"' + (k === 'gallery' ? ' data-a="photo" role="button" title="এই ছবি দিয়ে কী করবেন?"' : '') + '>' + rowThumb(k, r) + '</div><div class="tx"><b>' + (special ? '★ ' : '') + esc(rowTitle(k, r)) + '</b><small>' + esc(sub) + '</small>' +
           (uses.length ? '<small class="uses">' + icon('check') + ' ' + esc(uses.join(', ')) + '</small>' : '') + '</div>' +
           (String(r.Status).toLowerCase() === 'protected' ? '<span class="status prot">' + icon('lock') + ' Protected</span>' : '<span class="status ' + (C.pub(r) ? 'pub' : 'draft') + '">' + (C.pub(r) ? 'Published' : 'Draft') + '</span>') +
-          '<div class="acts">' + (k === 'gallery' ? '<button class="abtn gold" data-a="photo" title="প্রোফাইল / হোম পেজে বসান">' + icon('image') + '</button>' : '') + '<button class="abtn" data-a="toggle" title="' + (C.pub(r) ? 'Unpublish (লুকান)' : 'Publish (দেখান)') + '">' + icon(C.pub(r) ? 'eyeoff' : 'eye') + '</button>' +
+          '<div class="acts">' + (k === 'gallery' ? '<button class="abtn star' + (special ? ' on' : '') + '" data-a="star" title="' + (special ? '★ সরান' : '★ দিন') + '">' + icon('star') + '</button>' +
+            '<button class="abtn' + (actsWith(r.Image).length ? ' on-act' : '') + '" data-a="act" title="Activities-এ যোগ / সরান">' + icon('briefcase') + '</button>' +
+            '<button class="abtn gold" data-a="photo" title="প্রোফাইল / হোম পেজে বসান">' + icon('image') + '</button>' : '') + '<button class="abtn" data-a="toggle" title="' + (C.pub(r) ? 'Unpublish (লুকান)' : 'Publish (দেখান)') + '">' + icon(C.pub(r) ? 'eyeoff' : 'eye') + '</button>' +
           '<button class="abtn" data-a="edit" title="Edit">' + icon('edit') + '</button><button class="abtn danger" data-a="del" title="Delete">' + icon('trash') + '</button></div></div>';
       }).join('') : '<div class="empty card">' + icon(s.icon) + '<h3>কিছু নেই</h3><p>“নতুন যোগ করুন” বাটনে চাপ দিয়ে শুরু করুন।</p></div>';
     };
@@ -238,11 +249,14 @@
     $('#lf').addEventListener('change', e => { st.f = e.target.value; draw(); });
     $('#addBtn').addEventListener('click', () => openEditor(k, null, draw));
     if ($('#bulkBtn')) $('#bulkBtn').addEventListener('click', () => bulkUpload(draw));
+    if ($('#galTabs')) $('#galTabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { st.v = b.dataset.v; draw(); } });
     $('#rows').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       const id = b.closest('.row').dataset.id;
       const r = (DATA[k] || []).find(x => x.ID === id); if (!r) return;
       if (b.dataset.a === 'photo') return photoMenu(r, draw);
+      if (b.dataset.a === 'star') return toggleStar(r, b, draw);
+      if (b.dataset.a === 'act') return actPicker(r.Image, draw);
       if (b.dataset.a === 'edit') openEditor(k, r, draw);
       if (b.dataset.a === 'toggle') {
         await busy(b, async () => { const res = await api({ action: 'saveRow', tab: k, row: { ID: r.ID, Status: C.pub(r) ? 'Draft' : 'Published' } }); Object.assign(r, res.row); });
@@ -268,6 +282,68 @@
   const kvVal = (tab, key) => { const r = (DATA[tab] || []).find(x => x[tab === 'personal' ? 'Field' : 'Setting'] === key); return r ? String(r.Value || '') : ''; };
   const sameImg = (a, b) => !!a && !!b && (C.driveId(a) || a) === (C.driveId(b) || b);
   function photoUses(url) { return PHOTO_SPOTS.filter(p => sameImg(kvVal(p.tab, p.key), url)).map(p => p.label.split(' (')[0]); }
+  const isStar = (r) => String(r.Special || '').toLowerCase() === 'yes';
+  const ACT_TABS = [{ k: 'professional', t: 'Professional' }, { k: 'market', t: 'Market' }, { k: 'sales', t: 'Sales' }];
+  function actsWith(url) {
+    if (!url) return [];
+    const out = [];
+    ACT_TABS.forEach(a => (DATA[a.k] || []).forEach(r => { if (list(r.Images).some(u => sameImg(u, url))) out.push({ k: a.k, row: r, title: rowTitle(a.k, r) }); }));
+    return out;
+  }
+  async function toggleStar(r, btn, after) {
+    const on = isStar(r);
+    await busy(btn, async () => { const res = await api({ action: 'saveRow', tab: 'gallery', row: { ID: r.ID, Special: on ? '' : 'Yes' } }); Object.assign(r, res.row); });
+    toast(on ? 'বিশেষ চিহ্ন সরানো হয়েছে' : '★ দেওয়া হয়েছে — Moments সারিতে দেখাবে'); after && after();
+  }
+  // a second layer above the editor/menu, so pickers can open on top of an open form
+  function openLayer(html) {
+    let L = $('#layer2'); if (!L) { L = document.createElement('div'); L.id = 'layer2'; L.className = 'modal layer2'; document.body.appendChild(L); }
+    L.innerHTML = html; L.classList.add('open');
+    L.onclick = (e) => { if (e.target === L || e.target.closest('[data-lclose]')) closeLayer(); };
+    return L;
+  }
+  function closeLayer() { const L = $('#layer2'); if (L) { L.classList.remove('open'); L.innerHTML = ''; } }
+  const actThumb = (r) => { const u = list(r.Images)[0]; return u ? '<img src="' + esc(imgUrl(u, 160)) + '" data-fb="' + esc(imgFallback(u, 160)) + '" alt="">' : icon('briefcase'); };
+  // put one gallery photo into (or take it out of) any activity
+  function actPicker(url, after) {
+    const draw = () => {
+      const L = openLayer('<div class="modal-box pm-box"><div class="ed-head"><h3>' + icon('briefcase') + ' Activities-এ যোগ / সরান</h3><button class="icon-btn" data-lclose style="background:var(--surface-2);color:var(--text)">' + icon('x') + '</button></div><div class="modal-body">' +
+        '<div class="pm-preview"><img src="' + esc(imgUrl(url, 400)) + '" data-fb="' + esc(imgFallback(url, 400)) + '" alt=""></div>' +
+        '<p class="hint" style="margin:0 0 10px">যে কাজে ছবিটা দেখাতে চান সেটায় চাপ দিন। ✓ মানে ছবিটা সেখানে আছে, আবার চাপ দিলে সরে যাবে।</p>' +
+        ACT_TABS.map(a => '<h4 class="ap-h">' + a.t + ' Activities</h4><div class="pm-list">' +
+          C.sortRows(DATA[a.k] || [], 'Date').map(r => { const on = list(r.Images).some(u => sameImg(u, url));
+            return '<button class="pm-opt ap-row' + (on ? ' on' : '') + '" data-k="' + a.k + '" data-id="' + esc(r.ID) + '"><span class="ap-th">' + actThumb(r) + '</span><span>' + esc(rowTitle(a.k, r)) + '<small>' + list(r.Images).length + ' ছবি</small></span>' + (on ? '<em>' + icon('check') + '</em>' : '<em class="add">' + icon('plus') + '</em>') + '</button>'; }).join('') +
+          '<button class="pm-opt ap-new" data-new="' + a.k + '">' + icon('plus') + '<span>নতুন ' + a.t + ' Activity — এই ছবি দিয়ে</span></button></div>').join('') +
+        '</div></div>');
+      $$('[data-id]', L).forEach(b => b.onclick = async () => {
+        const r = (DATA[b.dataset.k] || []).find(x => x.ID === b.dataset.id); if (!r) return;
+        const cur = list(r.Images), has = cur.some(u => sameImg(u, url));
+        const next = has ? cur.filter(u => !sameImg(u, url)) : cur.concat([url]);
+        await busy(b, async () => { const res = await api({ action: 'saveRow', tab: b.dataset.k, row: { ID: r.ID, Images: next.join('\n') } }); Object.assign(r, res.row || { Images: next.join('\n') }); });
+        toast(has ? 'Activity থেকে ছবি সরানো হয়েছে' : '✓ Activity-তে ছবি যোগ হয়েছে'); draw(); after && after();
+      });
+      $$('[data-new]', L).forEach(b => b.onclick = () => { closeLayer(); closeModal(); openEditor(b.dataset.new, null, after, { Images: url }); });
+    };
+    draw();
+  }
+  // choose already-uploaded gallery photos (used by every "ছবি" box in the editor)
+  function galleryPicker(have, onDone) {
+    const sel = new Set();
+    const st = { v: 'all' };
+    const draw = () => {
+      const all = C.sortRows(DATA.gallery || [], 'Date').filter(r => r.Image);
+      const rows = st.v === 'star' ? all.filter(isStar) : st.v === 'act' ? all.filter(r => actsWith(r.Image).length) : all;
+      const L = openLayer('<div class="modal-box pm-box gp-box"><div class="ed-head"><h3>' + icon('image') + ' গ্যালারি থেকে বাছুন</h3><button class="icon-btn" data-lclose style="background:var(--surface-2);color:var(--text)">' + icon('x') + '</button></div><div class="modal-body">' +
+        '<div class="gal-tabs">' + [['all', 'সব ছবি', all.length], ['star', '★ স্টার', all.filter(isStar).length], ['act', 'Activities', all.filter(r => actsWith(r.Image).length).length]].map(([v, t, n]) => '<button class="gal-tab' + (st.v === v ? ' on' : '') + '" data-v="' + v + '"><span>' + t + '</span><b>' + n + '</b></button>').join('') + '</div>' +
+        '<div class="gp-grid">' + rows.map(r => { const used = have().some(u => sameImg(u, r.Image)), on = sel.has(r.Image);
+          return '<button class="gp-it' + (on ? ' on' : '') + (used ? ' used' : '') + '" data-u="' + esc(r.Image) + '"' + (used ? ' disabled' : '') + '><img src="' + esc(imgUrl(r.Image, 300)) + '" data-fb="' + esc(imgFallback(r.Image, 300)) + '" alt="" loading="lazy">' + (isStar(r) ? '<i class="st">★</i>' : '') + (on || used ? '<em>' + icon('check') + '</em>' : '') + '</button>'; }).join('') + '</div></div>' +
+        '<div class="ed-foot"><small style="color:var(--muted)">' + sel.size + 'টি বাছাই</small><span class="sp"></span><button class="btn btn-line btn-sm" data-lclose>বাতিল</button><button class="btn btn-gold btn-sm" data-ok' + (sel.size ? '' : ' disabled') + '>' + icon('check') + ' যোগ করুন</button></div></div>');
+      $$('[data-v]', L).forEach(b => b.onclick = () => { st.v = b.dataset.v; draw(); });
+      $$('[data-u]', L).forEach(b => b.onclick = () => { const u = b.dataset.u; sel.has(u) ? sel.delete(u) : sel.add(u); draw(); });
+      const ok = $('[data-ok]', L); if (ok) ok.onclick = () => { const arr = Array.from(sel); closeLayer(); onDone(arr); };
+    };
+    draw();
+  }
   function photoMenu(r, after) {
     const special = String(r.Special || '').toLowerCase() === 'yes';
     openModal('<div class="modal-box pm-box"><div class="ed-head"><h3>এই ছবি দিয়ে কী করবেন?</h3><button class="icon-btn" data-close style="background:var(--surface-2);color:var(--text)">' + icon('x') + '</button></div><div class="modal-body">' +
@@ -277,10 +353,12 @@
         return '<button class="pm-opt' + (on ? ' on' : '') + '" data-spot="' + i + '">' + icon(p.ic) + '<span>' + esc(p.label) + '</span>' + (on ? '<em>' + icon('check') + ' এখন এটাই</em>' : '') + '</button>';
       }).join('') +
       '<button class="pm-opt" data-sp>' + icon('star') + '<span>' + (special ? '★ বিশেষ মুহূর্ত থেকে সরান' : '★ বিশেষ মুহূর্ত করুন (সবার আগে সোনালি ফ্রেমে)') + '</span></button>' +
+      '<button class="pm-opt" data-act>' + icon('briefcase') + '<span>Activities-এ যোগ / সরান' + (actsWith(r.Image).length ? ' <small style="color:var(--gold)">(' + actsWith(r.Image).length + 'টিতে আছে)</small>' : '') + '</span></button>' +
       '<button class="pm-opt" data-ed>' + icon('edit') + '<span>শিরোনাম, অ্যালবাম, ক্যাপশন এডিট</span></button></div></div></div>');
     const m = $('#modal');
     m.querySelector('[data-close]').onclick = closeModal;
     m.querySelector('[data-ed]').onclick = () => { closeModal(); openEditor('gallery', r, after); };
+    m.querySelector('[data-act]').onclick = () => { closeModal(); actPicker(r.Image, after); };
     m.querySelector('[data-sp]').onclick = async (e) => {
       await busy(e.currentTarget, async () => { const res = await api({ action: 'saveRow', tab: 'gallery', row: { ID: r.ID, Special: special ? '' : 'Yes' } }); Object.assign(r, res.row); });
       closeModal(); toast(special ? 'বিশেষ চিহ্ন সরানো হয়েছে' : '★ বিশেষ মুহূর্ত — সবার আগে দেখাবে'); after && after();
@@ -450,10 +528,12 @@
         box.innerHTML = vals.map((u, i) => '<div class="m"><img src="' + esc(imgUrl(u, 300)) + '" data-fb="' + esc(imgFallback(u, 300)) + '" alt=""><button type="button" class="x" data-x="' + i + '">' + icon('x') + '</button>' +
           '<div class="mv">' + (i ? '<button type="button" data-l="' + i + '">' + icon('left') + '</button>' : '') + (i < vals.length - 1 ? '<button type="button" data-r="' + i + '">' + icon('right') + '</button>' : '') + '</div></div>').join('') +
           (pending ? '<div class="m add"><span class="spinner" style="width:22px;height:22px;border-width:2px"></span><br>' + pending + '</div>' : '') +
-          '<label class="m add">' + icon('plus') + '<br>ছবি যোগ<input type="file" accept="image/*" multiple></label>';
+          '<label class="m add">' + icon('plus') + '<br>ছবি যোগ<input type="file" accept="image/*" multiple></label>' +
+          ((DATA.gallery || []).length ? '<button type="button" class="m add" data-gp>' + icon('image') + '<br>গ্যালারি থেকে</button>' : '');
       };
       draw();
       box.addEventListener('click', (e) => {
+        if (e.target.closest('[data-gp]')) return galleryPicker(() => vals, (arr) => { arr.forEach(u => { if (!vals.some(v => sameImg(v, u))) vals.push(u); }); draw(); toast(arr.length + ' টি ছবি গ্যালারি থেকে যোগ হয়েছে'); });
         const x = e.target.closest('[data-x]'), l = e.target.closest('[data-l]'), r = e.target.closest('[data-r]');
         if (x) { vals.splice(+x.dataset.x, 1); draw(); }
         if (l) { const i = +l.dataset.l; [vals[i - 1], vals[i]] = [vals[i], vals[i - 1]]; draw(); }
@@ -526,10 +606,10 @@
   }
   function closeModal() { const m = $('#modal'); m.classList.remove('open', 'editor'); m.innerHTML = ''; document.body.style.overflow = ''; }
 
-  function openEditor(k, row, after) {
+  function openEditor(k, row, after, prefill) {
     const s = SECTIONS[k];
     const isNew = !row;
-    row = row || {};
+    row = row || Object.assign({}, prefill || {});
     const m = openModal('<div class="modal-box"><div class="ed-head"><h3>' + (isNew ? 'নতুন: ' : 'এডিট: ') + esc(s.title) + '</h3><button class="icon-btn" data-close style="background:var(--surface-2);color:var(--text)">' + icon('x') + '</button></div>' +
       '<div class="modal-body"><div class="fgrid" id="fg"></div>' +
       '<div class="fgrid" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">' +
