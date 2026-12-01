@@ -25,7 +25,8 @@
       const fresh = await C.apiGetPublic();
       const changed = !cached || JSON.stringify(stripTime(fresh)) !== JSON.stringify(stripTime(cached));
       if (!C.DEMO) store.set(CACHE_KEY, JSON.stringify(fresh));
-      if (changed) { setData(fresh); route(true); }
+      // only redraw when something visible changed (likes alone don't need a full redraw)
+      if (changed) { setData(fresh); if (!cached || viewChanged(fresh, cached)) route(true); }
     } catch (err) {
       console.error(err);
       if (!cached) $('#main').innerHTML = '<div class="container empty">' + icon('globe') + '<h3>Could not load the website data</h3><p>Please check your internet connection and refresh the page.</p></div>';
@@ -57,6 +58,7 @@
     return LOC_P;
   }
   const stripTime = (d) => Object.assign({}, d, { updated: '' });
+  const viewChanged = (a, b) => JSON.stringify(Object.assign({}, a, { updated: '', likes: '' })) !== JSON.stringify(Object.assign({}, b, { updated: '', likes: '' }));
   function hideSplash() {
     const s = $('#splash'); if (!s || s._hiding) return;
     s._hiding = true; s.classList.add('out'); setTimeout(() => s.remove(), 600);
@@ -131,7 +133,7 @@
     const src = imgUrl(url, w);
     if (!src) return '';
     const fb = imgFallback(url, w);
-    return '<img src="' + esc(src) + '"' + (fb ? ' data-fb="' + esc(fb) + '"' : '') + ' alt="' + esc(alt || '') + '" loading="lazy" decoding="async"' + (cls ? ' class="' + cls + '"' : '') + (extra || '') + '>';
+    return '<img src="' + esc(src) + '"' + (fb ? ' data-fb="' + esc(fb) + '"' : '') + ' alt="' + esc(alt || '') + '"' + (/fetchpriority/.test(extra || '') ? ' loading="eager"' : ' loading="lazy" decoding="async"') + (cls ? ' class="' + cls + '"' : '') + (extra || '') + '>';
   }
   document.addEventListener('error', (e) => {
     const el = e.target;
@@ -589,7 +591,7 @@
     const cut = S['Hero Cutout'];
     if (cut) return '<div class="hero-figure stage in-map">' + mapHead() +
       bdMap(true) +
-      img(cut, 1000, P['Full Name'], 'cutout', ' fetchpriority="high"') + flagHtml() +
+      img(cut, 760, P['Full Name'], 'cutout', ' fetchpriority="high"') + flagHtml() +
       '<div class="map-legend"><i></i>' + esc(LANG === 'bn' ? 'যেসব এলাকায় কাজ করেছি' : 'Areas I have worked in') + '</div>' +
       '</div>';
     return '<div class="hero-figure stage">' +
@@ -1392,6 +1394,7 @@
     const y = scrollY;
     main.innerHTML = res.html;
     if (res.after) res.after();
+    if (isRefresh) $$('.reveal', main).forEach(el => { el.classList.add('in', 'no-anim'); $$('.bar i', el).forEach(b => b.style.width = b.dataset.w + '%'); });
     revealNow();
     const active = name === 'p' ? 'p/' + parts[1] : (name === 'home' ? '' : name);
     $$('#nav a[data-route]').forEach(a => a.classList.toggle('active', a.dataset.route === active));

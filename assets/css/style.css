@@ -391,7 +391,8 @@ html[data-theme="dark"] .contact-list .ic-wrap { background: rgba(var(--gold-rgb
 .demo-bar a { text-decoration: underline; }
 
 /* Reveal on scroll */
-.reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+.reveal { opacity: 0; transform: translateY(10px); transition: opacity .32s ease-out, transform .32s ease-out; }
+.reveal.no-anim { transition: none; }
 .reveal.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
 
