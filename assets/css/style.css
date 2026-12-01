@@ -1012,3 +1012,18 @@ i.professional { background: #4f7dff; } i.market { background: var(--gold); } i.
 .in-map .mh-logo.pre img { max-width: 100%; }
 .in-map .mh-logo.pre img[src*="savoy"], .in-map .mh-logo.pre img[src*="reedisha"] { height: clamp(26px, 7.4vw, 38px); }
 .in-map .mh-logo.pre img[src*="meghna"] { height: clamp(16px, 4.6vw, 22px); }
+
+/* v22: equal logo columns (MGI no longer pokes left into the map), staggered heights + gentle wave */
+.in-map .mh-logos { gap: 4px 10px; }
+.in-map .mh-logo.pre img[src*="meghna"] { height: clamp(13px, 3.6vw, 18px); }
+.in-map .mh-logo:nth-child(odd) { margin-top: 7px; }
+.in-map .mh-logo:nth-child(even) { margin-bottom: 7px; }
+.in-map .mh-logo { animation: mhWave 3.6s ease-in-out infinite; will-change: transform; }
+.in-map .mh-logo:nth-child(1) { animation-delay: 0s; }
+.in-map .mh-logo:nth-child(2) { animation-delay: -.6s; }
+.in-map .mh-logo:nth-child(3) { animation-delay: -1.2s; }
+.in-map .mh-logo:nth-child(4) { animation-delay: -1.8s; }
+.in-map .mh-logo:nth-child(5) { animation-delay: -2.4s; }
+.in-map .mh-logo:nth-child(6) { animation-delay: -3s; }
+@keyframes mhWave { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .in-map .mh-logo { animation: none; } }
