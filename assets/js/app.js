@@ -574,7 +574,8 @@
       const nm = String(e.Company).replace(/\s*[(–].*$/, '').replace(/\b(Limited|Ltd\.?|Factory|Group of Industries|Food & Beverage|Beverages)\b/gi, '').replace(/\s+/g, ' ').trim();
       const w = nm.split(' ');
       const short = String(e['Short Name'] || (/^city$/i.test(w[0]) ? w.slice(0, 2).join(' ') : w[0]));
-      return '<span class="mh-logo' + (e['Company Logo'] ? ' has-img' : '') + '" title="' + esc(e.Company) + '">' +
+      const pre = /assets\/logos\//.test(e['Company Logo'] || '');
+      return '<span class="mh-logo' + (e['Company Logo'] ? (pre ? ' pre' : ' has-img') : '') + '" title="' + esc(e.Company) + '">' +
         (e['Company Logo'] ? img(e['Company Logo'], 240, short) : '<b>' + esc(short) + '</b>') + '</span>';
     }).join('') : '';
     if (!word && !logos) return '';
