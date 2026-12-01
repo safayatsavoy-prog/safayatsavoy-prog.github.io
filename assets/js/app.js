@@ -68,7 +68,7 @@
   function showWelcome() {
     if (!yes(S['Show Welcome Screen']) || store.get('sh_welcomed', true) || location.hash.length > 3) return;
     store.set('sh_welcomed', '1', true);
-    const secs = Math.max(2, Math.min(30, parseFloat(S['Welcome Seconds']) || 6));
+    const secs = Math.max(2, Math.min(30, parseFloat(S['Welcome Seconds']) || 3));
     const photo = S['Welcome Photo'] || P['Profile Photo'];
     const w = document.createElement('div');
     w.id = 'welcome'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', t('welcome'));
