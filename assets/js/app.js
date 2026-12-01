@@ -60,8 +60,9 @@
   const stripTime = (d) => Object.assign({}, d, { updated: '' });
   const viewChanged = (a, b) => JSON.stringify(Object.assign({}, a, { updated: '', likes: '' })) !== JSON.stringify(Object.assign({}, b, { updated: '', likes: '' }));
   function hideSplash() {
-    const s = $('#splash'); if (!s || s._hiding) return;
-    s._hiding = true; s.classList.add('out'); setTimeout(() => s.remove(), 600);
+    // the opening curtain may be switched off (no SH) — the welcome screen must still appear
+    const s = $('#splash');
+    if (s && !s._hiding) { s._hiding = true; s.classList.add('out'); setTimeout(() => s.remove(), 600); }
     if (DATA) showWelcome();
   }
   /* Welcome screen: photo, name, a warm message and a little celebration */
